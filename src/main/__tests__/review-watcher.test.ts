@@ -65,7 +65,8 @@ describe('ReviewWatcher', () => {
   })
 
   // Linux has no recursive watch in the Node version that Electron embeds
-  describe.each([{ recursive: true }, { recursive: false }])('with %o', ({ recursive }) => {
+  const modes = process.platform === 'linux' ? [false] : [true, false]
+  describe.each(modes.map((recursive) => ({ recursive })))('with %o', ({ recursive }) => {
     it('reports a new PR, and a later change to a review inside it', async () => {
       watcher = new ReviewWatcher({ recursive })
       const store = new ReviewStore()
