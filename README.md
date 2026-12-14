@@ -60,11 +60,13 @@ Bigger batches, less context switching, no premature GitHub noise.
 
 Download the latest release for your platform from the [Releases](../../releases/latest) page:
 
-| Platform              | File                         |
-| --------------------- | ---------------------------- |
-| macOS                 | `Local.Review-mac.dmg`       |
-| Windows               | `Local.Review-win-setup.exe` |
-| Linux (Debian/Ubuntu) | `Local.Review-linux.deb`     |
+| Platform                   | File                                         |
+| -------------------------- | -------------------------------------------- |
+| macOS (Apple Silicon)      | `Local.Code.Review-<version>-arm64.dmg`      |
+| Windows (x64)              | `Local.Code.Review.Setup.<version>.exe`      |
+| Linux (Debian/Ubuntu, x64) | `local-code-review_<version>_amd64.deb`      |
+| Linux (other, x64)         | `Local.Code.Review-<version>.AppImage`       |
+| Linux (other, arm64)       | `Local.Code.Review-<version>-arm64.AppImage` |
 
 ### macOS
 
@@ -89,12 +91,13 @@ Run the installer and follow the prompts. Local Code Review will launch automati
 **Debian/Ubuntu:**
 
 ```bash
-sudo dpkg -i Local.Review-linux.deb
+sudo dpkg -i local-code-review_<version>_amd64.deb
 ```
 
 ### Requirements
 
 - `git` must be installed and available on your `$PATH`
+- Node.js must be installed and available on your `$PATH`, because your AI tools run the MCP server with it
 - One or more of: Claude Code, Claude Desktop, VS Code, Cursor, or Windsurf (for MCP integration)
 
 ---
@@ -113,7 +116,7 @@ sudo dpkg -i Local.Review-linux.deb
 - Unified and split diff views (toggle per PR)
 - File tree sidebar with jump-to-file navigation
 - Click a line (or drag across lines) to open a comment box
-- Staleness detection: if branches move after a review, affected comments are flagged
+- Comments follow their code when the branch moves, and are marked outdated when that code is changed or removed
 
 ### Review rounds
 
