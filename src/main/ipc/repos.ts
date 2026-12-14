@@ -31,7 +31,10 @@ export function registerRepoHandlers(
           onRepoAdded?.(repoPath)
         }
       }
-      return listRepos(db)
+      const repos = listRepos(db)
+      // Picks up a repository whose disk was not mounted at launch
+      for (const repo of repos) onRepoAdded?.(repo.path)
+      return repos
     } catch {
       return []
     }

@@ -229,7 +229,7 @@ app.whenReady().then(() => {
       }
     }
 
-    reviewWatcher = new ReviewWatcher()
+    reviewWatcher = new ReviewWatcher({ onError: writeErrorLog })
 
     const watchRepo = (repoPath: string): void => {
       reviewWatcher?.watch(repoPath, (changedRepoPath) => {
