@@ -14,9 +14,12 @@ export class GitError extends Error {
   }
 }
 
+// Prints paths as they are on disk, rather than with non-ASCII bytes escaped
+const RAW_PATHS = ['-c', 'core.quotePath=false']
+
 export async function execGit(repoPath: string, args: string[]): Promise<string> {
   try {
-    const { stdout } = await execFileAsync('git', args, {
+    const { stdout } = await execFileAsync('git', [...RAW_PATHS, ...args], {
       cwd: repoPath,
       maxBuffer: 50 * 1024 * 1024,
     })

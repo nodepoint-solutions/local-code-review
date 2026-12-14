@@ -1,5 +1,5 @@
 import { execGit } from './runner'
-import { parseDiff } from './diff-parser'
+import { DIFF_FORMAT, parseDiff } from './diff-parser'
 import type { Commit, ParsedFile } from '../../shared/types'
 import type { ReviewFile } from '../../shared/review-store'
 
@@ -69,13 +69,13 @@ export async function getCommitDiff(repoPath: string, hash: string): Promise<Par
       '--no-commit-id',
       '-p',
       '-r',
-      '--unified=3',
+      ...DIFF_FORMAT,
       hash,
     ])
     return parseDiff(raw)
   } catch {
     // Fallback for merge commits / root commits where diff-tree gives nothing
-    const raw = await execGit(repoPath, ['show', '--format=', '-p', '--unified=3', hash])
+    const raw = await execGit(repoPath, ['show', '--format=', '-p', ...DIFF_FORMAT, hash])
     return parseDiff(raw.replace(/^[^\n]*\n/, ''))
   }
 }
