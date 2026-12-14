@@ -179,9 +179,8 @@ export default function Settings(): JSX.Element {
                   <td style={{ fontSize: 12, color: 'var(--text-muted)', width: 140 }}>
                     {!tool.detected
                       ? '(not detected)'
-                      : tool.installed
-                        ? '✓ MCP installed'
-                        : 'MCP not installed'}
+                      : (tool.configError ??
+                        (tool.installed ? '✓ MCP installed' : 'MCP not installed'))}
                   </td>
                   <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {!tool.detected

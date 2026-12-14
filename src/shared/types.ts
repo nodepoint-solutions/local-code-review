@@ -118,4 +118,6 @@ export interface IntegrationStatus {
   detected: boolean
   installed: boolean
   skillInstalled: boolean
+  /** Why the tool's config file was left alone, or null when it is readable. */
+  configError: string | null
 }

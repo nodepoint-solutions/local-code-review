@@ -28,7 +28,8 @@ vi.mock('os', async (importOriginal) => {
   return { ...actual, default: { ...actual, homedir: () => fakeHome }, homedir: () => fakeHome }
 })
 
-const { refreshInstalledIntegrations, getIntegrations } = await import('../integrations')
+const { refreshInstalledIntegrations, installIntegrations, getIntegrations } =
+  await import('../integrations')
 
 const claudeConfig = path.join(fakeHome, '.claude.json')
 const claudeSkill = path.join(fakeHome, '.claude', 'skills', 'local-code-review', 'SKILL.md')
@@ -167,5 +168,64 @@ describe('refreshInstalledIntegrations', () => {
     refreshInstalledIntegrations()
 
     expect(fs.existsSync(claudeSkill)).toBe(false)
+  })
+})
+
+describe('installIntegrations', () => {
+  beforeEach(() => {
+    fs.rmSync(fakeHome, { recursive: true, force: true })
+    fs.mkdirSync(fakeHome, { recursive: true })
+  })
+
+  afterEach(() => fs.rmSync(fakeHome, { recursive: true, force: true }))
+
+  function statusOf(id: string) {
+    return getIntegrations().find((i) => i.id === id)!
+  }
+
+  it.each([
+    ['comments and trailing commas', '{\n  // mine\n  "theme": "dark",\n}\n'],
+    ['a truncated write', '{ "projects": { "/work"'],
+    ['a value that is not an object', '["theme"]'],
+  ])('leaves a config file with %s exactly as it was', (_label, content) => {
+    fs.writeFileSync(claudeConfig, content, 'utf8')
+
+    installIntegrations()
+
+    expect(fs.readFileSync(claudeConfig, 'utf8')).toBe(content)
+    expect(statusOf('claudeCode').installed).toBe(false)
+    expect(statusOf('claudeCode').configError).toContain(claudeConfig)
+  })
+
+  it('still connects the other tools when one config file cannot be read', () => {
+    fs.writeFileSync(claudeConfig, '{ // mine\n}', 'utf8')
+    fs.mkdirSync(path.join(fakeHome, '.copilot'))
+
+    installIntegrations()
+
+    expect(statusOf('copilotCli')).toMatchObject({ installed: true, configError: null })
+  })
+
+  it('fills in a config file that exists but is empty', () => {
+    fs.writeFileSync(claudeConfig, '\n', 'utf8')
+
+    installIntegrations()
+
+    expect(statusOf('claudeCode')).toMatchObject({ installed: true, configError: null })
+  })
+
+  it.each([
+    ['cursor', path.join('.cursor', 'mcp.json')],
+    ['windsurf', path.join('.codeium', 'windsurf', 'mcp_config.json')],
+  ])('connects %s through the MCP config file that it reads', (id, file) => {
+    const configPath = path.join(fakeHome, file)
+    fs.mkdirSync(path.dirname(configPath), { recursive: true })
+    fs.writeFileSync(configPath, JSON.stringify({ mcpServers: { other: { command: 'x' } } }))
+
+    installIntegrations()
+
+    const { mcpServers } = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+    expect(Object.keys(mcpServers)).toEqual(['other', 'local-code-review'])
+    expect(statusOf(id).installed).toBe(true)
   })
 })

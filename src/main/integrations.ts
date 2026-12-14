@@ -270,24 +270,14 @@ function resolveConfigs(): ToolConfig[] {
     {
       id: 'cursor',
       name: 'Cursor',
-      configPath:
-        platform === 'win32'
-          ? path.join(appdata, 'Cursor', 'User', 'settings.json')
-          : platform === 'darwin'
-            ? path.join(home, 'Library', 'Application Support', 'Cursor', 'User', 'settings.json')
-            : path.join(xdgConfig(), 'Cursor', 'User', 'settings.json'),
-      keyPath: ['mcp', 'servers'],
+      configPath: path.join(home, '.cursor', 'mcp.json'),
+      keyPath: ['mcpServers'],
     },
     {
       id: 'windsurf',
       name: 'Windsurf',
-      configPath:
-        platform === 'win32'
-          ? path.join(appdata, 'Windsurf', 'User', 'settings.json')
-          : platform === 'darwin'
-            ? path.join(home, 'Library', 'Application Support', 'Windsurf', 'User', 'settings.json')
-            : path.join(xdgConfig(), 'Windsurf', 'User', 'settings.json'),
-      keyPath: ['mcp', 'servers'],
+      configPath: path.join(home, '.codeium', 'windsurf', 'mcp_config.json'),
+      keyPath: ['mcpServers'],
     },
   ]
 }
@@ -389,11 +379,22 @@ function readFileOrNull(filePath: string): string | null {
   }
 }
 
-function readJson(filePath: string): Record<string, unknown> {
+/**
+ * Parses a tool's config. A missing or empty file reads as an empty config.
+ * Returns null when the file has content that is not a plain JSON object, so
+ * that callers leave it alone: the content is the user's own settings, often
+ * JSON with comments, and writing it back would drop what was not understood.
+ */
+function readConfig(filePath: string): Record<string, unknown> | null {
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>
-  } catch {
-    return {}
+    const text = fs.readFileSync(filePath, 'utf8')
+    if (!text.trim()) return {}
+    const parsed: unknown = JSON.parse(text)
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'ENOENT' ? {} : null
   }
 }
 
@@ -417,7 +418,8 @@ function deepSet(obj: Record<string, unknown>, keyPath: string[], value: unknown
 }
 
 function isInstalled(config: ToolConfig): boolean {
-  const obj = readJson(config.configPath)
+  const obj = readConfig(config.configPath)
+  if (obj === null) return false
   const servers = deepGet(obj, config.keyPath)
   return 'local-code-review' in servers
 }
@@ -429,6 +431,10 @@ export function getIntegrations(): IntegrationStatus[] {
     detected: fs.existsSync(path.dirname(config.configPath)),
     installed: fs.existsSync(config.configPath) && isInstalled(config),
     skillInstalled: isSkillInstalled(toolEcosystem(config.id)),
+    configError:
+      readConfig(config.configPath) === null
+        ? `Cannot read ${config.configPath}. Remove comments and trailing commas from it, then install again.`
+        : null,
   }))
 }
 
@@ -436,10 +442,12 @@ export function getIntegrations(): IntegrationStatus[] {
  * Writes our entry into a tool's config, leaving the rest of the file as it
  * was. An entry that already matches is left alone: these files hold the
  * user's own settings and may be open in the tool itself, so a rewrite that
- * changes nothing is a risk with no upside.
+ * changes nothing is a risk with no upside. A file that cannot be parsed is
+ * left alone too, and getIntegrations reports it.
  */
 function writeEntry(config: ToolConfig): void {
-  const obj = readJson(config.configPath)
+  const obj = readConfig(config.configPath)
+  if (obj === null) return
   const servers = deepGet(obj, config.keyPath)
   const current = servers['local-code-review'] as { command?: string } | undefined
   const entry = buildEntry(config.id, current?.command)

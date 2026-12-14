@@ -59,3 +59,29 @@ describe('Settings terminal picker', () => {
     await waitFor(() => expect(picker).toHaveValue('iTerm'))
   })
 })
+
+describe('Settings MCP integrations', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('tells the user which config file the app could not read', async () => {
+    installMockApi({
+      getIntegrations: vi.fn().mockResolvedValue([
+        {
+          id: 'cursor',
+          name: 'Cursor',
+          detected: true,
+          installed: false,
+          skillInstalled: true,
+          configError: 'Cannot read /home/me/.cursor/mcp.json',
+        },
+      ]),
+    })
+    renderSettings()
+
+    const row = await screen.findByRole('row', { name: /Cursor/ })
+    expect(row).toHaveTextContent('Cannot read /home/me/.cursor/mcp.json')
+    expect(row).not.toHaveTextContent('MCP not installed')
+  })
+})
