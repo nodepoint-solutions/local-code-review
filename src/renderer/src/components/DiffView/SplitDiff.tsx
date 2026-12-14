@@ -59,7 +59,7 @@ function pairLines(
 
 export default function SplitDiff({
   file,
-  comments,
+  comments: allComments,
   language,
   onStartComment,
   onExtendComment,
@@ -82,14 +82,15 @@ export default function SplitDiff({
 }: Props): JSX.Element {
   const pairs = pairLines(file.lines)
 
+  // An outdated comment has no line in this diff, so it goes after the code
+  const comments = allComments.filter((c) => !c.is_stale)
+  const outdated = allComments.filter((c) => c.is_stale)
+
   const commentsByEndLine = new Map<number, ReviewComment[]>()
   for (const comment of comments) {
     const existing = commentsByEndLine.get(comment.end_line) ?? []
     commentsByEndLine.set(comment.end_line, [...existing, comment])
   }
-
-  const lineNums = new Set(file.lines.map((l) => l.diffLineNumber))
-  const orphanedStale = comments.filter((c) => c.is_stale && !lineNums.has(c.end_line))
 
   return (
     <table className={styles.table}>
@@ -209,8 +210,8 @@ export default function SplitDiff({
             </>
           )
         })}
-        {orphanedStale.map((comment) => (
-          <tr key={`orphan-${comment.id}`}>
+        {outdated.map((comment) => (
+          <tr key={`outdated-${comment.id}`}>
             <td colSpan={2}>
               <CommentThread
                 comment={comment}

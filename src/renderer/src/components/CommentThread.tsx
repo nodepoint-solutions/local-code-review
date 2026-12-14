@@ -84,7 +84,7 @@ export default function CommentThread({
       <div className={styles.body}>
         <Markdown>{comment.body}</Markdown>
       </div>
-      {onResolve && comment.status === 'open' && !comment.is_stale && (
+      {onResolve && comment.status === 'open' && (
         <div className={styles.resolveActions}>
           <button className={styles.resolveBtn} onClick={() => onResolve('resolved')}>
             Resolve

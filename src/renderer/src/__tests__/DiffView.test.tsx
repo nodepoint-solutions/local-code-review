@@ -142,3 +142,21 @@ describe('DiffView commenting', () => {
     expect(onResolveComment).toHaveBeenCalledWith('RVW-001', 'resolved')
   })
 })
+
+describe.each(['unified', 'split'] as const)('DiffView outdated comments (%s)', (view) => {
+  it('lists them after the code, rather than on the line that now has their number', () => {
+    render(
+      <DiffView
+        file={file}
+        comments={[{ ...openComment, is_stale: true }]}
+        view={view}
+        onAddComment={vi.fn()}
+      />
+    )
+
+    const comment = screen.getByText('Name this better')
+    const lastCode = screen.getAllByText((_text, el) => el?.textContent === 'export {}').at(-1)!
+    expect(lastCode.compareDocumentPosition(comment)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getAllByText('Name this better')).toHaveLength(1)
+  })
+})

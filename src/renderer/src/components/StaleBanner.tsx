@@ -8,8 +8,8 @@ interface Props {
 
 export default function StaleBanner({ onRefresh, loading, midReview }: Props): JSX.Element {
   const message = midReview
-    ? 'The code has changed since you started this review. Your existing comments may be mispositioned — review them and delete any that no longer apply.'
-    : 'The branches have moved since this review was submitted. Comments that no longer match the diff are flagged as stale.'
+    ? 'The code has changed since you started this review. Comments stay with their lines. A comment is marked outdated when its lines were changed or removed.'
+    : 'The code has changed since this review was submitted. A comment is marked outdated when its lines were changed or removed.'
 
   return (
     <div className={styles.banner}>

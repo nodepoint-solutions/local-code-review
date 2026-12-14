@@ -111,9 +111,9 @@ describe('CommentThread reviewer resolution', () => {
     expect(screen.queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument()
   })
 
-  it('offers no actions on stale comments', () => {
+  it('lets the reviewer settle an open comment whose code has changed', () => {
     render(<CommentThread comment={{ ...base, is_stale: true }} onResolve={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resolve' })).toBeInTheDocument()
   })
 
   it('prefixes the line reference with the file path when asked', () => {

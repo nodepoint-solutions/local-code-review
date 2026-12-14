@@ -2,7 +2,7 @@ import type { ReviewComment } from '../../../shared/types'
 import styles from './CommentOutline.module.css'
 
 interface Props {
-  comments: ReviewComment[] // sorted, non-stale
+  comments: ReviewComment[] // sorted
   focusedIndex: number // -1 = none focused
   onSelect: (index: number) => void
 }

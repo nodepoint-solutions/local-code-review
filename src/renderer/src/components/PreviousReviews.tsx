@@ -20,9 +20,9 @@ export default function PreviousReviews({ reviews, repoPath, prId }: Props): JSX
   const [focusedCommentIndex, setFocusedCommentIndex] = useState(-1)
   const [exportError, setExportError] = useState<string | null>(null)
 
-  // All non-stale comments for the selected review, sorted by file path then line
+  // All comments for the selected review, sorted by file path then line
   const navComments: ReviewComment[] = selectedReview
-    ? sortCommentsByPosition(selectedReview.comments.filter((c) => !c.is_stale))
+    ? sortCommentsByPosition(selectedReview.comments)
     : []
 
   async function handleSelectReview(review: ReviewFile): Promise<void> {
@@ -75,8 +75,8 @@ export default function PreviousReviews({ reviews, repoPath, prId }: Props): JSX
               )}
             </div>
             <div className={styles.reviewCommentCount}>
-              {review.comments.filter((c) => !c.is_stale).length} comment
-              {review.comments.filter((c) => !c.is_stale).length !== 1 ? 's' : ''}
+              {review.comments.length} comment
+              {review.comments.length !== 1 ? 's' : ''}
             </div>
           </div>
         ))}
@@ -115,9 +115,7 @@ export default function PreviousReviews({ reviews, repoPath, prId }: Props): JSX
                 <DiffView
                   key={file.newPath}
                   file={file}
-                  comments={selectedReview.comments.filter(
-                    (c) => c.file === file.newPath && !c.is_stale
-                  )}
+                  comments={selectedReview.comments.filter((c) => c.file === file.newPath)}
                   view="unified"
                   onAddComment={async () => false}
                   readOnly

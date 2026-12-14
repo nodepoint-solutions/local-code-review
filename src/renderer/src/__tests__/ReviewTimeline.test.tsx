@@ -118,10 +118,10 @@ describe('ReviewTimeline', () => {
     expect(screen.getByText('Rename this variable')).toBeInTheDocument()
   })
 
-  it('does not show stale comments under submitted entry', () => {
+  it('keeps outdated comments under the submitted entry', () => {
     const withStale = { ...submittedReview, comments: [staleComment, openComment] }
     render(<ReviewTimeline pr={pr} reviews={[withStale]} reviewCommitCounts={{}} />)
-    expect(screen.queryByText('This is stale')).not.toBeInTheDocument()
+    expect(screen.getByText('This is stale')).toBeInTheDocument()
     expect(screen.getByText('Rename this variable')).toBeInTheDocument()
   })
 

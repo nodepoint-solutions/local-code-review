@@ -21,9 +21,7 @@ function withState(store: ReviewStore, repoPath: string, pr: PRFile): PRListItem
   const reviews = store.listReviews(repoPath, pr.id)
   const active = activeReview(reviews)
   const workflow = new PRWorkflow(pr, active, reviews)
-  const openComments = active
-    ? active.comments.filter((c) => !c.is_stale && c.status === 'open').length
-    : 0
+  const openComments = active ? active.comments.filter((c) => c.status === 'open').length : 0
   return { ...pr, workflowPhase: workflow.phase, openComments }
 }
 

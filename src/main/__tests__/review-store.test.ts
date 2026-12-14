@@ -461,32 +461,22 @@ describe('ReviewStore', () => {
       expect(ids.length).toBe(before + 1)
     })
 
-    it('markStale marks comments whose line range overlaps stale ranges', () => {
-      store.addComment(repoPath, prId, reviewId, {
-        file: 'src/a.ts',
-        start_line: 5,
-        end_line: 7,
-        side: 'right',
-        body: 'old',
-        context: [],
-      })
-      store.markStale(repoPath, prId, reviewId, 'src/a.ts', [{ startLine: 5, endLine: 7 }])
-      const review = store.getReview(repoPath, prId, reviewId)
-      expect(review.comments[0].is_stale).toBe(true)
-    })
+    it('moves comments to a new pin without losing one saved in the meantime', () => {
+      const comment = { side: 'right' as const, context: [], start_line: 5, end_line: 7 }
+      store.addComment(repoPath, prId, reviewId, { ...comment, file: 'src/a.ts', body: 'one' })
+      const [first] = store.getReview(repoPath, prId, reviewId).comments
+      store.addComment(repoPath, prId, reviewId, { ...comment, file: 'src/b.ts', body: 'two' })
 
-    it('markStale does not affect comments on other files', () => {
-      store.addComment(repoPath, prId, reviewId, {
-        file: 'src/b.ts',
-        start_line: 5,
-        end_line: 7,
-        side: 'right',
-        body: 'ok',
-        context: [],
-      })
-      store.markStale(repoPath, prId, reviewId, 'src/a.ts', [{ startLine: 5, endLine: 7 }])
+      store.repinReview(repoPath, prId, reviewId, { base_sha: 'x', compare_sha: 'y' }, [
+        { ...first, start_line: 8, end_line: 10 },
+      ])
+
       const review = store.getReview(repoPath, prId, reviewId)
-      expect(review.comments[0].is_stale).toBe(false)
+      expect(review).toMatchObject({ base_sha: 'x', compare_sha: 'y' })
+      expect(review.comments).toMatchObject([
+        { body: 'one', start_line: 8, end_line: 10 },
+        { body: 'two', start_line: 5, end_line: 7 },
+      ])
     })
   })
 

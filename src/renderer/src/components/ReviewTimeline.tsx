@@ -33,8 +33,6 @@ export default function ReviewTimeline({
       </div>
 
       {reviews.map((review) => {
-        const visibleComments = review.comments.filter((c) => !c.is_stale)
-
         if (review.status === 'in_progress') {
           return (
             <div key={review.id} className={styles.entry}>
@@ -64,9 +62,9 @@ export default function ReviewTimeline({
                   </span>
                 )}
               </div>
-              {visibleComments.length > 0 && (
+              {review.comments.length > 0 && (
                 <div className={styles.commentList}>
-                  {visibleComments.map((comment) => (
+                  {review.comments.map((comment) => (
                     <CommentThread
                       key={comment.id}
                       comment={comment}

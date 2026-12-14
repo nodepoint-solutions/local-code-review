@@ -24,12 +24,25 @@ export async function getDiff(
   compareSha: string
 ): Promise<ParsedFile[]> {
   const from = (await findMergeBase(repoPath, baseSha, compareSha)) ?? baseSha
-  const raw = await execGit(repoPath, ['diff', ...DIFF_FORMAT, from, compareSha, '--'])
-  return parseDiff(raw)
+  return diffCommits(repoPath, from, compareSha)
+}
+
+/** Returns the parsed changes from one commit to another, whatever their history. */
+export async function diffCommits(
+  repoPath: string,
+  from: string,
+  to: string
+): Promise<ParsedFile[]> {
+  if (from === to) return []
+  return parseDiff(await execGit(repoPath, ['diff', ...DIFF_FORMAT, from, to, '--']))
 }
 
 /** The commit where two refs diverged, or null when they share no history. */
-async function findMergeBase(repoPath: string, a: string, b: string): Promise<string | null> {
+export async function findMergeBase(
+  repoPath: string,
+  a: string,
+  b: string
+): Promise<string | null> {
   try {
     return (await execGit(repoPath, ['merge-base', a, b])).trim()
   } catch (err) {

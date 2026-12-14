@@ -60,7 +60,25 @@ const comments: ReviewComment[] = [
 ]
 
 describe('ReviewPanel', () => {
-  it('lists non-stale comments', () => {
+  it('lists and counts an outdated comment, marked as such', () => {
+    render(
+      <ReviewPanel
+        pr={pr}
+        review={review}
+        reviews={[review]}
+        comments={[{ ...comments[0], is_stale: true }, comments[1]]}
+        prId="pr1"
+        repoPath="/repo"
+        onClose={vi.fn()}
+        onSubmitted={vi.fn()}
+      />
+    )
+    expect(screen.getByText('Fix null check')).toBeInTheDocument()
+    expect(screen.getByText('outdated')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Submit review (2 comments)' })).toBeEnabled()
+  })
+
+  it('lists comments', () => {
     render(
       <ReviewPanel
         pr={pr}

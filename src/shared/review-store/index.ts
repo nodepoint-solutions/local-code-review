@@ -38,11 +38,6 @@ export interface AddCommentArgs {
   context: ContextLineEntry[]
 }
 
-export interface LineRange {
-  startLine: number
-  endLine: number
-}
-
 export class ReviewStore {
   // ── PRs ──────────────────────────────────────────────────────────────────
 
@@ -287,16 +282,33 @@ export class ReviewStore {
     return updated
   }
 
-  updateReviewShas(
+  /**
+   * Pins a review to new commits and moves its comments there. Positions are
+   * merged into the file by comment ID, so that a comment or resolution saved
+   * while the positions were worked out is kept.
+   */
+  repinReview(
     repoPath: string,
     prId: string,
     reviewId: string,
-    baseSha: string,
-    compareSha: string
-  ): void {
+    pin: { base_sha: string; compare_sha: string },
+    placed: ReviewComment[]
+  ): ReviewFile {
     const review = readReview(repoPath, prId, reviewId)
-    const updated: ReviewFile = { ...review, base_sha: baseSha, compare_sha: compareSha }
+    const byId = new Map(placed.map((c) => [c.id, c]))
+    const updated: ReviewFile = {
+      ...review,
+      base_sha: pin.base_sha,
+      compare_sha: pin.compare_sha,
+      comments: review.comments.map((c) => {
+        const to = byId.get(c.id)
+        if (!to) return c
+        const { file, start_line, end_line, context, is_stale } = to
+        return { ...c, file, start_line, end_line, context, is_stale }
+      }),
+    }
     writeReview(repoPath, prId, updated)
+    return updated
   }
 
   // ── Comments ──────────────────────────────────────────────────────────────
@@ -351,26 +363,5 @@ export class ReviewStore {
     }
     writeReview(repoPath, prId, updated)
     return updated
-  }
-
-  markStale(
-    repoPath: string,
-    prId: string,
-    reviewId: string,
-    filePath: string,
-    staleRanges: LineRange[]
-  ): void {
-    const review = readReview(repoPath, prId, reviewId)
-    const updated: ReviewFile = {
-      ...review,
-      comments: review.comments.map((c) => {
-        if (c.file !== filePath) return c
-        const isStale = staleRanges.some(
-          (r) => c.start_line >= r.startLine && c.end_line <= r.endLine
-        )
-        return isStale ? { ...c, is_stale: true } : c
-      }),
-    }
-    writeReview(repoPath, prId, updated)
   }
 }

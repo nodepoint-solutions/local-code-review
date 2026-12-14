@@ -30,7 +30,7 @@ interface Props {
 
 export default function UnifiedDiff({
   file,
-  comments,
+  comments: allComments,
   language,
   onStartComment,
   onExtendComment,
@@ -51,14 +51,15 @@ export default function UnifiedDiff({
   matchedLineNumbers,
   activeMatchLineNumber,
 }: Props): JSX.Element {
+  // An outdated comment has no line in this diff, so it goes after the code
+  const comments = allComments.filter((c) => !c.is_stale)
+  const outdated = allComments.filter((c) => c.is_stale)
+
   const commentsByEndLine = new Map<number, ReviewComment[]>()
   for (const comment of comments) {
     const existing = commentsByEndLine.get(comment.end_line) ?? []
     commentsByEndLine.set(comment.end_line, [...existing, comment])
   }
-
-  const lineNums = new Set(file.lines.map((l) => l.diffLineNumber))
-  const orphanedStale = comments.filter((c) => c.is_stale && !lineNums.has(c.end_line))
 
   return (
     <table className={styles.table}>
@@ -117,8 +118,8 @@ export default function UnifiedDiff({
               )}
           </>
         ))}
-        {orphanedStale.map((comment) => (
-          <tr key={`orphan-${comment.id}`}>
+        {outdated.map((comment) => (
+          <tr key={`outdated-${comment.id}`}>
             <td colSpan={4}>
               <CommentThread
                 comment={comment}

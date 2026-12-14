@@ -62,6 +62,7 @@ npm run test:renderer  # renderer tests (jsdom)
 
 - No cloud APIs, no network calls, no server process.
 - System `git` must be on PATH — no git libraries.
-- Unified/split diff view toggle is purely visual — comments are anchored by diff line number in the DB and must render correctly in both views.
+- Unified/split diff view toggle is purely visual — comments must render correctly in both views.
+- A comment records line numbers of the diff at its review's `base_sha` and `compare_sha`. `src/main/git/comment-anchors.ts` works out where those lines are now. A comment whose lines are gone is outdated (`is_stale`): it stays visible, and it stays open until somebody resolves it.
 - Stale comments are excluded from exports.
 - Worktrees live in `.worktrees/` (gitignored).

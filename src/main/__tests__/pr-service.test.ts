@@ -99,7 +99,7 @@ describe('pr-service', () => {
       expect(detail.isStale).toBe(true)
       const review = store.getReview(repoPath, prId, reviewId)
       expect(review.compare_sha).toBe(pinnedSha)
-      expect(review.comments[0].is_stale).toBe(true)
+      expect(detail.review!.comments[0].is_stale).toBe(true)
     })
 
     it('auto-completes a submitted review once every comment is addressed', async () => {
@@ -132,7 +132,7 @@ describe('pr-service', () => {
       const detail = await refreshPrDetail(store, repoPath, prId)
 
       expect(detail.isStale).toBe(true)
-      expect(store.getReview(repoPath, prId, reviewId).comments[0].is_stale).toBe(true)
+      expect(detail.review!.comments[0].is_stale).toBe(true)
     })
 
     it('re-pins an in-progress review and reports it as current', async () => {

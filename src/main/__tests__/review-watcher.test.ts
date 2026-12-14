@@ -71,6 +71,8 @@ describe('ReviewWatcher', () => {
       const store = new ReviewStore()
       const onChange = vi.fn()
       watcher.watch(base, onChange)
+      // macOS can drop events from the moment a watch starts
+      await settle()
 
       const pr = store.createPR(base, {
         title: 't',

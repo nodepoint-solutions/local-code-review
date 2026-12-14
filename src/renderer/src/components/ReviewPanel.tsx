@@ -69,7 +69,6 @@ export default function ReviewPanel({
     reviewId: string
     count: number
   } | null>(null)
-  const nonStale = comments.filter((c) => !c.is_stale)
   const workflow = new PRWorkflow(pr, review ?? null, reviews)
 
   async function handleSubmit(): Promise<void> {
@@ -91,7 +90,7 @@ export default function ReviewPanel({
     setSubmitting(false)
     const submittedPr = (updated as PrDetail | null)?.pr
     if (submittedPr?.assignee) {
-      setFixDialog({ assignee: submittedPr.assignee, reviewId: review.id, count: nonStale.length })
+      setFixDialog({ assignee: submittedPr.assignee, reviewId: review.id, count: comments.length })
     }
   }
 
@@ -136,7 +135,7 @@ export default function ReviewPanel({
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
           <span>Review</span>
-          {nonStale.length > 0 && <span className={styles.badge}>{nonStale.length}</span>}
+          {comments.length > 0 && <span className={styles.badge}>{comments.length}</span>}
         </div>
         <button className={styles.closeBtn} onClick={onClose} title="Close panel">
           <XIcon />
@@ -165,7 +164,7 @@ export default function ReviewPanel({
       {error && !workflow.allowsSubmit() && <div className={styles.bannerError}>{error}</div>}
 
       <div className={styles.list}>
-        {nonStale.length === 0 ? (
+        {comments.length === 0 ? (
           <div className={styles.empty}>
             {workflow.phase === 'awaiting_review' ? (
               <>
@@ -192,7 +191,7 @@ export default function ReviewPanel({
             )}
           </div>
         ) : (
-          nonStale.map((comment) => (
+          comments.map((comment) => (
             <div key={comment.id} className={styles.commentItem}>
               <div className={styles.commentFile}>
                 <svg
@@ -215,6 +214,7 @@ export default function ReviewPanel({
                   :{comment.start_line}
                   {comment.start_line !== comment.end_line ? `–${comment.end_line}` : ''}
                 </span>
+                {comment.is_stale && <span className={styles.staleTag}>outdated</span>}
               </div>
               <p className={styles.commentBody}>{comment.body}</p>
             </div>
@@ -222,7 +222,7 @@ export default function ReviewPanel({
         )}
       </div>
 
-      {review !== null && nonStale.length > 0 && (
+      {review !== null && comments.length > 0 && (
         <div className={styles.exportRow}>
           <button className={styles.exportBtn} onClick={handleExport}>
             Export as Markdown
@@ -253,12 +253,12 @@ export default function ReviewPanel({
           <button
             className="primary"
             onClick={handleSubmit}
-            disabled={submitting || nonStale.length === 0}
+            disabled={submitting || comments.length === 0}
             style={{ width: '100%' }}
           >
             {submitting
               ? 'Submitting…'
-              : `Submit review (${nonStale.length} comment${nonStale.length !== 1 ? 's' : ''})`}
+              : `Submit review (${comments.length} comment${comments.length !== 1 ? 's' : ''})`}
           </button>
         </div>
       )}

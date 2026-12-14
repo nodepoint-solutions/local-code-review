@@ -367,7 +367,7 @@ export async function callTool(
           reviewId = reviews[0].id
         }
         const review = store.getReview(args.repo_path, args.pr_id, reviewId)
-        const open = review.comments.filter((c) => c.status === 'open' && !c.is_stale)
+        const open = review.comments.filter((c) => c.status === 'open')
         if (open.length === 0) return ok({ review_id: reviewId, open_issues: [] })
         const { compare_branch } = store.getPR(args.repo_path, args.pr_id)
         const workTree = findWorkTree(args.repo_path, compare_branch)
@@ -582,8 +582,7 @@ export async function callTool(
           store.clearFixStarted(args.repo_path, args.pr_id, submitted.id)
         }
         socketClient.emit({ event: 'pr:updated', repoPath: args.repo_path, prId: args.pr_id })
-        const openCount =
-          submitted?.comments.filter((c) => c.status === 'open' && !c.is_stale).length ?? 0
+        const openCount = submitted?.comments.filter((c) => c.status === 'open').length ?? 0
         return ok({
           success: true,
           open_comments: openCount,

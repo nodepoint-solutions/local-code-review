@@ -467,7 +467,7 @@ export default function PR(): JSX.Element {
       currentReview !== null &&
       (currentReview.status === 'in_progress' ||
         (currentReview.status === 'submitted' &&
-          currentReview.comments.some((c) => !c.is_stale && c.status === 'open')))
+          currentReview.comments.some((c) => c.status === 'open')))
     if (hasBlockingReview) {
       const proceed = window.confirm(
         'This PR has an active review with unresolved comments.\n\nProceed anyway and open GitHub, or cancel to resolve them first?'
@@ -610,10 +610,9 @@ export default function PR(): JSX.Element {
 
   const { pr, diff, review, isStale } = prDetail
   const comments: ReviewComment[] = review?.comments ?? []
-  const activeComments = comments.filter((c) => !c.is_stale)
   // Navigation covers the visible files, so that each step lands on a rendered comment
   const visiblePaths = new Set(visibleFiles.map((f) => f.newPath))
-  const navComments = sortCommentsByPosition(activeComments.filter((c) => visiblePaths.has(c.file)))
+  const navComments = sortCommentsByPosition(comments.filter((c) => visiblePaths.has(c.file)))
   const workflow = new PRWorkflow(pr, review ?? null, prDetail.reviews)
 
   function handleCommentNav(index: number): void {
@@ -635,9 +634,7 @@ export default function PR(): JSX.Element {
           >
             <ReviewIcon />
             Review
-            {activeComments.length > 0 && (
-              <span className={styles.commentCount}>{activeComments.length}</span>
-            )}
+            {comments.length > 0 && <span className={styles.commentCount}>{comments.length}</span>}
           </button>
         }
       />
@@ -917,9 +914,9 @@ export default function PR(): JSX.Element {
                         : 'In progress'}
                   </span>
                 </div>
-                {activeComments.length > 0 && (
+                {comments.length > 0 && (
                   <div className={styles.commentSummary}>
-                    {activeComments.length} comment{activeComments.length !== 1 ? 's' : ''}
+                    {comments.length} comment{comments.length !== 1 ? 's' : ''}
                   </div>
                 )}
               </div>
@@ -1295,7 +1292,7 @@ export default function PR(): JSX.Element {
       {showFixDialog && pr.assignee && prDetail.review && (
         <SubmitFixDialog
           assignee={pr.assignee}
-          commentCount={activeComments.filter((c) => c.status === 'open').length}
+          commentCount={comments.filter((c) => c.status === 'open').length}
           repoPath={repo?.path ?? ''}
           prId={pr.id}
           reviewId={prDetail.review.id}
