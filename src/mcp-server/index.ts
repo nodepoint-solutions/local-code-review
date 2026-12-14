@@ -53,15 +53,17 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
           type: 'text',
           text: `You are implementing fixes from a local code review.
 
-Use get_open_issues() to find open issues in this repository. For each open issue:
+Use get_open_issues() to find open issues in this repository. It returns work_tree, the checkout that has the branch under review. Work only in that directory. If it returns an error, do not change any code: report the error to the user, call complete_assignment() and stop.
+
+For each open issue:
 1. Read the context and understand what needs to change
-2. Implement the fix in the codebase
-3. Call mark_resolved() or mark_wont_fix() with a clear explanation of what you did or why you skipped it
+2. Implement the fix in work_tree and commit it there
+3. Call mark_resolved() with the commit_sha of the fix, or mark_wont_fix(), with a clear explanation of what you did or why you skipped it
 
 Rules:
 - Never mark an issue without a resolution_comment
 - Work through all open issues before finishing
-- If an issue is already fixed by the time you get to it, mark_resolved() and explain what you observed
+- If an earlier commit in this session already fixed an issue, call mark_resolved() with that commit_sha. If it needed no change since the review, call mark_wont_fix() and explain what you observed
 - When all issues are addressed, call complete_assignment() to signal that your fix session is done`,
         },
       },

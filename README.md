@@ -140,12 +140,14 @@ Local Code Review runs an MCP server that AI agents connect to directly. Once co
 | `close_pr`            | Close a PR (reversible)                                            |
 | `reopen_pr`           | Reopen a closed PR that is not merged                              |
 | `get_review`          | Get full review content with all comments                          |
-| `get_open_issues`     | Get only unresolved comments (defaults to latest review)           |
-| `mark_resolved`       | Mark a comment resolved with an explanation                        |
+| `get_open_issues`     | Get unresolved comments and the checkout to fix them in            |
+| `mark_resolved`       | Mark a comment resolved, with the commit that fixes it             |
 | `mark_wont_fix`       | Mark a comment as won't fix with a reason                          |
-| `complete_assignment` | Signal that all issues are addressed                               |
+| `complete_assignment` | End the fix session and report comments that are still open        |
 
-The agent is expected to fix, commit, and mark issues — in that order, one logical group at a time. The skill installed alongside the MCP server enforces this workflow automatically.
+The agent is expected to fix, commit, and mark issues — in that order, one logical group at a time. The skill installed alongside the MCP server describes this workflow to the agent.
+
+The server checks that fixes reach the branch under review. `get_open_issues` needs the compare branch to be checked out, in the main checkout or in a linked worktree. `mark_resolved` accepts only a commit that was added to the compare branch after the review.
 
 ### Agent skill auto-install
 

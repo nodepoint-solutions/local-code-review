@@ -1,5 +1,7 @@
 // src/mcp-server/tools.ts
 import { execFileSync } from 'child_process'
+import fs from 'fs'
+import path from 'path'
 import { ReviewStore, InvalidReviewFileError } from '../shared/review-store'
 import { recordPendingRepo } from '../shared/agent-bridge'
 import { listPrsWithState, prWithState, prWorkflow } from '../shared/pr-state'
@@ -45,6 +47,47 @@ function isContainedIn(repoPath: string, branch: string, base: string): boolean 
   } catch {
     return false
   }
+}
+
+// The checkout that has `branch` checked out: the main one or a linked worktree.
+// Review files live in one checkout only, so the branch is looked up across all
+// of them rather than read from the HEAD of repo_path.
+function findWorkTree(repoPath: string, branch: string): string | null {
+  const out = execFileSync('git', ['worktree', 'list', '--porcelain'], {
+    cwd: repoPath,
+    stdio: 'pipe',
+    encoding: 'utf8',
+  })
+  for (const entry of out.split('\n\n')) {
+    const lines = entry.split('\n')
+    if (!lines.includes(`branch refs/heads/${branch}`)) continue
+    const workTree = lines[0].slice('worktree '.length)
+    // Git keeps listing a worktree whose folder was deleted by hand
+    if (fs.existsSync(path.join(workTree, '.git'))) return workTree
+  }
+  return null
+}
+
+// Why `sha` cannot count as a fix made for this review, or null when it can.
+// Agents commit outside this server, so the commit itself is the only proof
+// that a fix reached the branch under review.
+function fixCommitProblem(
+  repoPath: string,
+  sha: string | undefined,
+  compareBranch: string,
+  reviewedSha: string
+): string | null {
+  if (!sha || !/^[0-9a-f]{7,64}$/i.test(sha)) {
+    return 'commit_sha is required and must be the SHA of the commit that contains the fix'
+  }
+  if (!branchExists(repoPath, sha)) return `Commit not found: ${sha}`
+  if (!isContainedIn(repoPath, sha, `refs/heads/${compareBranch}`)) {
+    return `Commit ${sha} is not on ${compareBranch}, the branch under review, so the reviewer would not see the fix. Commit the fix on ${compareBranch}, then call mark_resolved with that commit. Tell the user about any commit made on another branch.`
+  }
+  if (isContainedIn(repoPath, sha, reviewedSha)) {
+    return `Commit ${sha} was already on the branch when it was reviewed. Give the commit that fixes this comment, or call mark_wont_fix and explain why no change is needed.`
+  }
+  return null
 }
 
 // One open PR per compare branch, so an agent that runs create_pr again edits
@@ -134,7 +177,7 @@ export function buildTools() {
     {
       name: 'get_open_issues',
       description:
-        'Get only open (unresolved) comments. Omit review_id to query the latest review.',
+        'Get only open (unresolved) comments, with the work_tree to fix them in. Omit review_id to query the latest review. Refused when comments are open but the compare branch is not checked out; get_review reads them without a checkout.',
       inputSchema: {
         type: 'object' as const,
         properties: {
@@ -148,7 +191,7 @@ export function buildTools() {
     {
       name: 'mark_resolved',
       description:
-        'Mark a review comment as resolved. A resolution_comment explaining what was done is required.',
+        'Mark a review comment as resolved. Commit the fix on the compare branch first. Refused when commit_sha is not on that branch, or was already there when the review was made.',
       inputSchema: {
         type: 'object' as const,
         properties: {
@@ -160,8 +203,19 @@ export function buildTools() {
             type: 'string',
             description: 'Required. Explain what fix was applied.',
           },
+          commit_sha: {
+            type: 'string',
+            description: 'Required. SHA of the commit that contains the fix.',
+          },
         },
-        required: ['repo_path', 'pr_id', 'review_id', 'comment_id', 'resolution_comment'],
+        required: [
+          'repo_path',
+          'pr_id',
+          'review_id',
+          'comment_id',
+          'resolution_comment',
+          'commit_sha',
+        ],
       },
     },
     {
@@ -250,7 +304,7 @@ export function buildTools() {
     {
       name: 'complete_assignment',
       description:
-        'Call this when you have finished addressing all open review issues. Signals to the reviewer that your fix session has ended.',
+        'Call this when you have finished addressing the open review issues, or cannot continue. Signals to the reviewer that your fix session has ended, and reports how many comments are still open.',
       inputSchema: {
         type: 'object' as const,
         properties: {
@@ -314,13 +368,34 @@ export async function callTool(
         }
         const review = store.getReview(args.repo_path, args.pr_id, reviewId)
         const open = review.comments.filter((c) => c.status === 'open' && !c.is_stale)
-        return ok({ review_id: reviewId, open_issues: open })
+        if (open.length === 0) return ok({ review_id: reviewId, open_issues: [] })
+        const { compare_branch } = store.getPR(args.repo_path, args.pr_id)
+        const workTree = findWorkTree(args.repo_path, compare_branch)
+        if (!workTree) {
+          return err(
+            `${compare_branch} is not checked out, so fixes would go to another branch. Do not change any code or switch branches. Ask the user to check out ${compare_branch} (if git says a deleted worktree still uses it, \`git worktree prune\` releases it), then call complete_assignment to end this session.`
+          )
+        }
+        return ok({
+          review_id: reviewId,
+          compare_branch,
+          work_tree: workTree,
+          instructions: `Make and commit every fix in ${workTree}, which has ${compare_branch} checked out. mark_resolved refuses commits that are not on ${compare_branch}.`,
+          open_issues: open,
+        })
       }
 
       case 'mark_resolved': {
         if (!args.resolution_comment?.trim()) {
           return err('resolution_comment is required and cannot be empty')
         }
+        const problem = fixCommitProblem(
+          args.repo_path,
+          args.commit_sha,
+          store.getPR(args.repo_path, args.pr_id).compare_branch,
+          store.getReview(args.repo_path, args.pr_id, args.review_id).compare_sha
+        )
+        if (problem) return err(problem)
         const updated = store.resolveComment(
           args.repo_path,
           args.pr_id,
@@ -507,9 +582,15 @@ export async function callTool(
           store.clearFixStarted(args.repo_path, args.pr_id, submitted.id)
         }
         socketClient.emit({ event: 'pr:updated', repoPath: args.repo_path, prId: args.pr_id })
+        const openCount =
+          submitted?.comments.filter((c) => c.status === 'open' && !c.is_stale).length ?? 0
         return ok({
           success: true,
-          message: 'Assignment complete. The reviewer can see the work is done.',
+          open_comments: openCount,
+          message:
+            openCount === 0
+              ? 'Assignment complete. The reviewer can see the work is done.'
+              : `Fix session ended, but ${openCount === 1 ? '1 comment is' : `${openCount} comments are`} still open. Tell the user which comments are open and why.`,
         })
       }
 

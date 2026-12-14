@@ -34,6 +34,16 @@ Call \`get_open_issues(repo_path, pr_id, review_id)\`.
 
 If the list is empty, call \`complete_assignment(repo_path, pr_id)\` and stop.
 
+If the call is refused because the compare branch is not checked out, change no
+code and do not switch branches. Report the error to the user, call
+\`complete_assignment(repo_path, pr_id)\` and stop.
+
+Otherwise the result gives \`work_tree\`, the checkout that has the compare branch.
+It can differ from \`repo_path\` and from your current directory. Read, edit and
+commit only in \`work_tree\`. If you cannot work there, tell the user, call
+\`complete_assignment(repo_path, pr_id)\` and stop.
+Keep using \`repo_path\` in the tool calls.
+
 ### Step 2 — Plan your groups
 
 Before touching any code, organise the open comments into logical groups. Each group becomes one commit.
@@ -57,14 +67,17 @@ For each group in order:
 
 2. Commit
    \`\`\`bash
-   git add <files changed in this group>
-   git commit -m "<commit message>"
+   git -C "<work_tree>" add <files changed in this group>
+   git -C "<work_tree>" commit -m "<commit message>"
+   git -C "<work_tree>" rev-parse HEAD   # commit_sha for the next step
    \`\`\`
    Use a clear, lowercase imperative message (e.g. "fix: remove unused import in UserService").
 
 3. Mark every comment in the group
-   - For each resolved comment: call \`mark_resolved(repo_path, pr_id, comment_id, resolution_comment)\`
-   - For each skipped comment: call \`mark_wont_fix(repo_path, pr_id, comment_id, resolution_comment)\`
+   - For each resolved comment: call \`mark_resolved(repo_path, pr_id, review_id, comment_id, resolution_comment, commit_sha)\`
+   - \`commit_sha\` is the commit that contains the fix. For a comment fixed by an earlier group, give that group's commit
+   - If the code needed no change since the review, use mark_wont_fix and explain why
+   - For each skipped comment: call \`mark_wont_fix(repo_path, pr_id, review_id, comment_id, resolution_comment)\`
    - \`resolution_comment\` must name the file and describe what changed (or why it was skipped)
    - Never call mark_resolved or mark_wont_fix without a resolution_comment
 
