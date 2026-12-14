@@ -35,7 +35,6 @@ src/
 
 ```bash
 npm install
-npx electron-rebuild -f -w better-sqlite3   # required after install
 npm run dev        # dev mode with hot reload
 npm test           # all tests
 npm run test:main  # main process tests (Node env)

@@ -144,7 +144,7 @@ export async function installUpdate(
       )
     } catch (elevatedErr) {
       if (isUserCancelled(elevatedErr as Error)) {
-        throw new Error(UPDATE_AUTH_DECLINED)
+        throw new Error(UPDATE_AUTH_DECLINED, { cause: elevatedErr })
       }
       throw elevatedErr
     }

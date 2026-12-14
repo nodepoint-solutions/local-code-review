@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import styles from './StaleBanner.module.css'
 
 interface Props {

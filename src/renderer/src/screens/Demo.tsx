@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ClaudeAvatar } from '../components/AgentAvatar'
 import styles from './Demo.module.css'

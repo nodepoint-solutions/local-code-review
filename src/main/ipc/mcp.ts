@@ -82,15 +82,18 @@ export function registerMcpHandlers(
 
   // Manual path: the user drives the same fix from their own agent session,
   // so copying counts as starting.
-  ipcMain.handle('fix:copy-prompt', (_e, repoPath: string, prId: string, reviewId: string) => {
-    try {
-      assertKnownRepo(db, repoPath)
-    } catch (err) {
-      return { error: (err as Error).message }
+  ipcMain.handle(
+    'fix:copy-prompt',
+    async (_e, repoPath: string, prId: string, reviewId: string) => {
+      try {
+        assertKnownRepo(db, repoPath)
+        const prompt = buildFixPrompt(repoPath, prId, reviewId)
+        await clipboard.writeText(prompt)
+        store.startFix(repoPath, prId, reviewId)
+        return { prompt }
+      } catch (err) {
+        return { error: (err as Error).message }
+      }
     }
-    const prompt = buildFixPrompt(repoPath, prId, reviewId)
-    clipboard.writeText(prompt)
-    store.startFix(repoPath, prId, reviewId)
-    return { prompt }
-  })
+  )
 }

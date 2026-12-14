@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type JSX } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { IntegrationStatus } from '../../../shared/types'
 import styles from './Setup.module.css'

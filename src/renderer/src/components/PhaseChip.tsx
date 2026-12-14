@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { PRListItem } from '../../../shared/types'
 import type { WorkflowPhase } from '../../../shared/pr-workflow'
 import styles from './PhaseChip.module.css'

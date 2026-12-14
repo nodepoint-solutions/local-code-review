@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { ReviewComment, ParsedLine } from '../../../../shared/types'
 import { highlightLine } from '../../utils/syntax'
 import styles from './DiffLine.module.css'

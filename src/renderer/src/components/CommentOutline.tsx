@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { ReviewComment } from '../../../shared/types'
 import styles from './CommentOutline.module.css'
 

@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { PRFile, ReviewFile } from '../../../shared/types'
 import CommentThread from './CommentThread'
 import { formatRelativeTime, formatAbsoluteDate } from '../utils/formatTime'

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type JSX } from 'react'
 import type { PRFile, ReviewComment, PrDetail, ReviewFile } from '../../../shared/types'
 import { PRWorkflow } from '../../../shared/pr-workflow'
 import SubmitFixDialog from './SubmitFixDialog'

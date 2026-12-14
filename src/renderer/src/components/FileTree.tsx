@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, JSX } from 'react'
 import type { ParsedFile } from '../../../shared/types'
 import styles from './FileTree.module.css'
 

@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { ReviewComment, ParsedFile } from '../../../../shared/types'
 import DiffLine from './DiffLine'
 import CommentThread from '../CommentThread'

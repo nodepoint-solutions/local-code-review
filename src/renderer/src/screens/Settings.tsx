@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import NavBar from '../components/NavBar'
 import styles from './Settings.module.css'
 import type { IntegrationStatus } from '../../../shared/types'

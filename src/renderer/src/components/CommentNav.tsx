@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import styles from './CommentNav.module.css'
 
 interface Props {

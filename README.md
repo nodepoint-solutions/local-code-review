@@ -96,6 +96,7 @@ sudo dpkg -i local-code-review_<version>_amd64.deb
 
 ### Requirements
 
+- macOS 13 or later, on the macOS version
 - `git` must be installed and available on your `$PATH`
 - Node.js must be installed and available on your `$PATH`, because your AI tools run the MCP server with it
 - One or more of: Claude Code, Claude Desktop, VS Code, Cursor, or Windsurf (for MCP integration)

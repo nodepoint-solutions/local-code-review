@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import type { AddCommentPayload, ReviewComment, ParsedFile } from '../../../../shared/types'
 import { extractContext } from '../../../../shared/diff-utils'
 import { getLanguageForFile } from '../../utils/syntax'

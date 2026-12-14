@@ -35,7 +35,8 @@ let windowHiddenToTray = false
 
 function syncDock(): void {
   if (process.platform !== 'darwin') return
-  windowHiddenToTray ? app.dock.hide() : app.dock.show()
+  if (windowHiddenToTray) app.dock?.hide()
+  else app.dock?.show()
 }
 
 function writeErrorLog(err: unknown): void {
@@ -322,7 +323,7 @@ app.whenReady().then(() => {
 
     // Hide the dock icon — the tray owns the app lifecycle
     if (process.platform === 'darwin') {
-      app.dock.hide()
+      app.dock?.hide()
     }
 
     createTray(db)

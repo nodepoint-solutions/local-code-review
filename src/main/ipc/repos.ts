@@ -1,4 +1,5 @@
 import { ipcMain, dialog } from 'electron'
+import os from 'os'
 import path from 'path'
 import type Database from 'better-sqlite3'
 import { insertRepo, listRepos, touchRepo } from '../db/repos'
@@ -17,6 +18,12 @@ export function registerRepoHandlers(
   db: Database.Database,
   onRepoAdded?: (repoPath: string) => void
 ): void {
+  // Where folder pickers start: beside the repositories the user already has
+  const projectsFolder = (): string => {
+    const latest = listRepos(db)[0]
+    return getSetting(db, 'scan_base_dir') ?? (latest ? path.dirname(latest.path) : os.homedir())
+  }
+
   ipcMain.handle('repos:list', async () => {
     try {
       // Repos an agent opened a PR in, whether or not the event reached us
@@ -45,6 +52,7 @@ export function registerRepoHandlers(
       const result = await dialog.showOpenDialog({
         properties: ['openDirectory'],
         title: 'Select a Git Repository',
+        defaultPath: projectsFolder(),
       })
       if (result.canceled || !result.filePaths[0]) return { error: 'cancelled' }
 
@@ -116,6 +124,7 @@ export function registerRepoHandlers(
       const result = await dialog.showOpenDialog({
         properties: ['openDirectory'],
         title: 'Select your projects directory',
+        defaultPath: projectsFolder(),
       })
       if (result.canceled || !result.filePaths[0]) return null
       return result.filePaths[0]

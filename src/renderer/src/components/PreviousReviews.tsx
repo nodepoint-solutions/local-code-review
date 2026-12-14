@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, type JSX } from 'react'
 import type { ReviewFile, ReviewComment, ParsedFile } from '../../../shared/types'
 import DiffView from './DiffView'
 import CommentNav from './CommentNav'
