@@ -244,3 +244,51 @@ describe('PR files changed filter', () => {
     expect(diffFiles()).toEqual(['a/hello.txt', 'a/hi.txt', 'a/bye.txt', 'b/goodbye.txt'])
   })
 })
+
+describe('PR fix session', () => {
+  beforeEach(() => {
+    useStore.setState({ repos: [repo], selectedRepo: repo })
+  })
+
+  it('offers the prompt instead of a terminal launch off macOS', async () => {
+    const review = {
+      version: 1 as const,
+      id: 'rev1',
+      status: 'submitted' as const,
+      base_sha: 'a',
+      compare_sha: 'b',
+      created_at: '2026-04-08T09:00:00Z',
+      submitted_at: '2026-04-08T09:00:00Z',
+      fix_started_at: '2026-04-08T10:00:00Z',
+      comments: [],
+    }
+    const api = installMockApi({
+      platform: 'win32',
+      getPr: vi.fn().mockResolvedValue({
+        ...detail,
+        pr: { ...detail.pr, assignee: 'claude' },
+        review,
+        reviews: [review],
+      }),
+    })
+    renderPr()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Nudge' }))
+
+    expect(api.launchFix).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /copy prompt/i })).toBeInTheDocument()
+  })
+})
+
+describe('PR that cannot be loaded', () => {
+  it('shows the reason', async () => {
+    useStore.setState({ repos: [repo], selectedRepo: repo })
+    installMockApi({
+      getPr: vi.fn().mockResolvedValue({ error: 'git rev-parse failed: unknown branch main' }),
+    })
+    renderPr()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('unknown branch main')
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+  })
+})

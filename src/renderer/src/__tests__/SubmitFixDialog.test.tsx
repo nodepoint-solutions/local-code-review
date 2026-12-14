@@ -49,6 +49,12 @@ function renderDialog(
 }
 
 describe('SubmitFixDialog', () => {
+  it('offers only the prompt where the app cannot open a terminal', () => {
+    renderDialog({ platform: 'linux' })
+    expect(screen.queryByRole('button', { name: /start fix/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /copy prompt/i })).toBeInTheDocument()
+  })
+
   it('offers start, copy, and later for the assigned agent', () => {
     renderDialog()
     expect(

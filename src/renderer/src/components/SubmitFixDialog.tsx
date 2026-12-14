@@ -23,6 +23,8 @@ export default function SubmitFixDialog({
   onClose,
   onUpdated,
 }: Props): JSX.Element {
+  // The launcher drives macOS terminals. Elsewhere the prompt is the way in.
+  const canLaunch = window.api.platform === 'darwin'
   const [copiedPrompt, setCopiedPrompt] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
@@ -74,10 +76,14 @@ export default function SubmitFixDialog({
             {error && <p className={styles.error}>{error}</p>}
             <div className={styles.actions}>
               <button onClick={onClose}>Later</button>
-              <button onClick={handleCopy}>Copy prompt</button>
-              <button className="primary" onClick={handleStart} disabled={starting}>
-                {starting ? 'Starting…' : 'Start fix'}
+              <button className={canLaunch ? undefined : 'primary'} onClick={handleCopy}>
+                Copy prompt
               </button>
+              {canLaunch && (
+                <button className="primary" onClick={handleStart} disabled={starting}>
+                  {starting ? 'Starting…' : 'Start fix'}
+                </button>
+              )}
             </div>
           </>
         ) : (

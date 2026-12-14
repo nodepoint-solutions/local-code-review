@@ -4,6 +4,7 @@
 // terminal's invocation is unit-testable without spawning anything.
 import fs from 'fs'
 import os from 'os'
+import { spawn } from 'child_process'
 
 export type TerminalApp = 'Terminal' | 'iTerm' | 'Ghostty'
 export type FixTool = 'claude' | 'copilot'
@@ -116,6 +117,30 @@ export function buildLaunchCommand(
       prompt,
     ],
   }
+}
+
+/**
+ * Runs a launch command and waits for its result. Both launchers return as
+ * soon as the terminal has the command, so a failure (no such command, no
+ * permission to control the terminal) can be shown to the user.
+ */
+export function runLaunchCommand({
+  command,
+  args,
+}: {
+  command: string
+  args: string[]
+}): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()))
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code === 0) resolve()
+      else reject(new Error(stderr.trim() || `${command} exited with code ${code}`))
+    })
+  })
 }
 
 const TERMINAL_APP_PATHS: Record<TerminalApp, string[]> = {

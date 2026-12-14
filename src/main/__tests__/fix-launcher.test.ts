@@ -1,6 +1,6 @@
 // src/main/__tests__/fix-launcher.test.ts
 import { describe, it, expect } from 'vitest'
-import { buildFixPrompt, buildLaunchCommand, resolveShell } from '../fix-launcher'
+import { buildFixPrompt, buildLaunchCommand, resolveShell, runLaunchCommand } from '../fix-launcher'
 
 const repo = '/Users/me/my repo'
 const prompt = '/local-code-review repo_path="/Users/me/my repo" pr_id="p1" review_id="r1"'
@@ -118,5 +118,28 @@ describe('buildLaunchCommand', () => {
         prompt,
       ])
     })
+  })
+})
+
+describe('runLaunchCommand', () => {
+  it('settles once the launch command has succeeded', async () => {
+    await expect(
+      runLaunchCommand({ command: process.execPath, args: ['-e', ''] })
+    ).resolves.toBeUndefined()
+  })
+
+  it('reports a command that does not exist on this machine', async () => {
+    await expect(runLaunchCommand({ command: 'lcr-no-such-command', args: [] })).rejects.toThrow(
+      /lcr-no-such-command/
+    )
+  })
+
+  it('reports why a command failed', async () => {
+    await expect(
+      runLaunchCommand({
+        command: process.execPath,
+        args: ['-e', 'console.error("not authorised"); process.exit(1)'],
+      })
+    ).rejects.toThrow(/not authorised/)
   })
 })

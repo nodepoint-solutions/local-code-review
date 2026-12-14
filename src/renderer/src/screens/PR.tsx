@@ -172,6 +172,7 @@ export default function PR(): JSX.Element {
   const [assigneeDropdownOpen, setAssigneeDropdownOpen] = useState(false)
   const [integrations, setIntegrations] = useState<IntegrationStatus[]>([])
   const [notification, setNotification] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showFixDialog, setShowFixDialog] = useState(false)
   const [githubInfo, setGithubInfo] = useState<{ owner: string; repo: string } | null>(null)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -358,6 +359,10 @@ export default function PR(): JSX.Element {
 
   async function handleNudge(): Promise<void> {
     if (!repo || !prId || !prDetail?.pr.assignee || !prDetail?.review) return
+    if (window.api.platform !== 'darwin') {
+      setShowFixDialog(true)
+      return
+    }
     const result = await window.api.launchFix(
       prDetail.pr.assignee,
       repo.path,
@@ -370,7 +375,11 @@ export default function PR(): JSX.Element {
   useEffect(() => {
     if (repo && prId) {
       window.api.getPr(repo.path, prId).then((result) => {
-        if (result && 'error' in result) return
+        if (result && 'error' in result) {
+          setLoadError(result.error)
+          return
+        }
+        setLoadError(null)
         setPrDetail(result)
       })
     }
@@ -588,7 +597,13 @@ export default function PR(): JSX.Element {
     return (
       <div className={styles.loadingPage}>
         <NavBar crumbs={repo ? [{ label: repo.name, to: `/repo/${repoId}` }] : []} />
-        <div className={styles.loading}>Loading…</div>
+        {loadError ? (
+          <div className={styles.emptyState} role="alert">
+            This PR could not be loaded. {loadError}
+          </div>
+        ) : (
+          <div className={styles.loading}>Loading…</div>
+        )}
       </div>
     )
   }

@@ -1,6 +1,5 @@
 // src/main/ipc/mcp.ts
 import { ipcMain, clipboard } from 'electron'
-import { spawn } from 'child_process'
 import type { BrowserWindow } from 'electron'
 import type Database from 'better-sqlite3'
 import { getSetting, setSetting } from '../db/settings'
@@ -8,7 +7,12 @@ import { getIntegrations, installIntegrations } from '../integrations'
 import type { McpManager } from '../mcp-manager'
 import { assertKnownRepo } from './_guard'
 import { ReviewStore } from '../../shared/review-store'
-import { buildFixPrompt, buildLaunchCommand, detectTerminals } from '../fix-launcher'
+import {
+  buildFixPrompt,
+  buildLaunchCommand,
+  detectTerminals,
+  runLaunchCommand,
+} from '../fix-launcher'
 import type { TerminalApp } from '../fix-launcher'
 
 const store = new ReviewStore()
@@ -46,7 +50,7 @@ export function registerMcpHandlers(
   // moving the original start time.
   ipcMain.handle(
     'fix:launch',
-    (_e, tool: string, repoPath: string, prId: string, reviewId: string) => {
+    async (_e, tool: string, repoPath: string, prId: string, reviewId: string) => {
       try {
         assertKnownRepo(db, repoPath)
       } catch (err) {
@@ -58,10 +62,18 @@ export function registerMcpHandlers(
       if (tool === 'claude' || tool === 'copilot') {
         const saved = getSetting(db, 'terminal_app') as TerminalApp | null
         const terminal: TerminalApp = saved ?? 'Terminal'
-        const { command, args } = buildLaunchCommand(tool, terminal, repoPath, prompt)
-        spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
-        store.startFix(repoPath, prId, reviewId)
-        return {}
+        if (process.platform !== 'darwin') {
+          return {
+            error: 'Opening a terminal is supported on macOS only. Copy the prompt instead.',
+          }
+        }
+        try {
+          await runLaunchCommand(buildLaunchCommand(tool, terminal, repoPath, prompt))
+          store.startFix(repoPath, prId, reviewId)
+          return {}
+        } catch (err) {
+          return { error: `Could not open ${terminal}: ${(err as Error).message}` }
+        }
       }
 
       return { error: `Unknown tool: ${tool}` }
