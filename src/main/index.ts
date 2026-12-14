@@ -304,10 +304,14 @@ app.whenReady().then(() => {
     // Only check for updates in production builds — never interrupt local dev
     ipcMain.handle('update:check', () => (is.dev ? null : checkForUpdate()))
 
-    ipcMain.handle('update:install', async (_event, dmgUrl: string) => {
+    // The download address comes from the release itself rather than from the
+    // renderer, because what it points to is installed with the user's rights
+    ipcMain.handle('update:install', async () => {
       const { installUpdate } = await import('./update-installer')
       try {
-        await installUpdate(dmgUrl, (stage, pct) => {
+        const update = await checkForUpdate()
+        if (!update?.dmgUrl) return { error: 'No update is available to install' }
+        await installUpdate(update.dmgUrl, update.dmgDigest, (stage, pct) => {
           mainWindow?.webContents.send('update:progress', { stage, pct })
         })
         return { success: true }

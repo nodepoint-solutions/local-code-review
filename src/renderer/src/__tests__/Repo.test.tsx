@@ -126,3 +126,15 @@ describe('Repo PR list refresh', () => {
     expect(listPrs).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Repo with files that cannot be read', () => {
+  it('names them, rather than leaving the PR out without a word', async () => {
+    useStore.setState({ repos: [repo], selectedRepo: null })
+    installMockApi({
+      listUnreadableReviewFiles: vi.fn().mockResolvedValue(['.reviews/abc/index.json']),
+    })
+    renderRepo()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('.reviews/abc/index.json')
+  })
+})

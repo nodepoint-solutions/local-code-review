@@ -39,6 +39,8 @@ const api = {
 
   // PRs (repoPath replaces repoId)
   listPrs: (repoPath: string): Promise<PRListItem[]> => ipcRenderer.invoke('prs:list', repoPath),
+  listUnreadableReviewFiles: (repoPath: string): Promise<string[]> =>
+    ipcRenderer.invoke('prs:list-unreadable', repoPath),
   createPr: (payload: CreatePrPayload): Promise<PRFile | { error: string }> =>
     ipcRenderer.invoke('prs:create', payload),
   getPr: (repoPath: string, prId: string): Promise<PrDetail | { error: string } | null> =>
@@ -196,8 +198,8 @@ const api = {
   checkUpdate: (): Promise<{ version: string; url: string; dmgUrl: string | null } | null> =>
     ipcRenderer.invoke('update:check'),
 
-  installUpdate: (dmgUrl: string): Promise<{ success: boolean } | { error: string }> =>
-    ipcRenderer.invoke('update:install', dmgUrl),
+  installUpdate: (): Promise<{ success: boolean } | { error: string }> =>
+    ipcRenderer.invoke('update:install'),
 
   onUpdateProgress: (callback: (data: { stage: string; pct: number }) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, data: { stage: string; pct: number }) => callback(data)

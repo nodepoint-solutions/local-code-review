@@ -13,6 +13,7 @@ import {
   isPermissionDenied,
   isUserCancelled,
 } from './elevated-swap'
+import { verifyChecksum } from './update-checksum'
 import { UPDATE_AUTH_DECLINED } from '../shared/types'
 
 const execFileAsync = promisify(execFile)
@@ -87,6 +88,7 @@ function downloadFile(url: string, dest: string, onProgress: (pct: number) => vo
 
 export async function installUpdate(
   dmgUrl: string,
+  dmgDigest: string | null,
   onProgress: (stage: string, pct: number) => void
 ): Promise<void> {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lcr-update-'))
@@ -98,6 +100,7 @@ export async function installUpdate(
   // 1. Download
   onProgress('Downloading…', 0)
   await downloadFile(dmgUrl, dmgPath, (pct) => onProgress('Downloading…', Math.round(pct * 60)))
+  await verifyChecksum(dmgPath, dmgDigest)
 
   // 2. Mount DMG
   onProgress('Installing…', 60)

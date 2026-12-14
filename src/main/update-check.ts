@@ -5,6 +5,8 @@ export interface UpdateInfo {
   version: string
   url: string
   dmgUrl: string | null
+  /** Checksum of the DMG as GitHub reports it, for example "sha256:…" */
+  dmgDigest: string | null
 }
 
 function parseSemver(tag: string): [number, number, number] | null {
@@ -55,7 +57,7 @@ export async function checkForUpdate(): Promise<UpdateInfo | null> {
     )) as {
       tag_name: string
       html_url: string
-      assets: { name: string; browser_download_url: string }[]
+      assets: { name: string; browser_download_url: string; digest?: string | null }[]
     }
 
     const latest = parseSemver(release.tag_name)
@@ -69,6 +71,7 @@ export async function checkForUpdate(): Promise<UpdateInfo | null> {
       version: release.tag_name,
       url: release.html_url,
       dmgUrl: dmgAsset?.browser_download_url ?? null,
+      dmgDigest: dmgAsset?.digest ?? null,
     }
   } catch {
     return null

@@ -1,4 +1,5 @@
 // src/shared/review-store/index.ts
+import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import {
   readPR,
@@ -51,6 +52,30 @@ export class ReviewStore {
         }
       })
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  }
+
+  /**
+   * Review files that listPRs and listReviews leave out because they cannot be
+   * parsed, such as a damaged file or one from a newer version of the app.
+   * Paths are relative to the repository.
+   */
+  listUnreadable(repoPath: string): string[] {
+    const fails = (read: () => unknown): boolean => {
+      try {
+        read()
+        return false
+      } catch {
+        return true
+      }
+    }
+    return listPRIds(repoPath).flatMap((prId) => [
+      ...(prFileExists(repoPath, prId) && fails(() => readPR(repoPath, prId))
+        ? [path.join('.reviews', prId, 'index.json')]
+        : []),
+      ...listReviewIds(repoPath, prId)
+        .filter((reviewId) => fails(() => readReview(repoPath, prId, reviewId)))
+        .map((reviewId) => path.join('.reviews', prId, 'reviews', `${reviewId}.json`)),
+    ])
   }
 
   createPR(repoPath: string, args: CreatePRArgs): PRFile {

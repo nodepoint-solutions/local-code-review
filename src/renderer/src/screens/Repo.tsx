@@ -76,6 +76,7 @@ export default function Repo(): JSX.Element {
   const navigate = useNavigate()
   const { repos, setSelectedRepo } = useStore()
   const [prs, setPrs] = useState<PRListItem[]>([])
+  const [unreadable, setUnreadable] = useState<string[]>([])
 
   const repo = repos.find((r) => r.id === repoId)
 
@@ -83,6 +84,7 @@ export default function Repo(): JSX.Element {
     if (repo) {
       setSelectedRepo(repo)
       window.api.listPrs(repo.path).then(setPrs)
+      window.api.listUnreadableReviewFiles(repo.path).then(setUnreadable)
     }
   }, [repo?.id])
 
@@ -145,6 +147,22 @@ export default function Repo(): JSX.Element {
           <h2 className={styles.heading}>Pull Requests</h2>
           <span className={styles.count}>{prs.length}</span>
         </div>
+
+        {unreadable.length > 0 && (
+          <div className={styles.unreadable} role="alert">
+            <p>
+              These review files cannot be read, so their content is missing here. They may be
+              damaged, or come from a newer version of the app.
+            </p>
+            <ul>
+              {unreadable.map((file) => (
+                <li key={file}>
+                  <code>{file}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {prs.length === 0 ? (
           <div className={styles.empty}>

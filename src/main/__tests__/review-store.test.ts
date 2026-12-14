@@ -480,6 +480,29 @@ describe('ReviewStore', () => {
     })
   })
 
+  describe('listUnreadable', () => {
+    it('names PR and review files that listPRs and listReviews leave out', () => {
+      const make = () =>
+        store.createPR(repoPath, {
+          title: 'T',
+          description: null,
+          base_branch: 'main',
+          compare_branch: 'f',
+        })
+      const pins = { base_sha: 'a', compare_sha: 'b' }
+      const good = make()
+      store.createReview(repoPath, good.id, pins)
+      const badReview = store.createReview(repoPath, good.id, pins)
+      const newer = make()
+      const reviewFile = path.join('.reviews', good.id, 'reviews', `${badReview.id}.json`)
+      const prFile = path.join('.reviews', newer.id, 'index.json')
+      fs.writeFileSync(path.join(repoPath, reviewFile), '{ broken')
+      fs.writeFileSync(path.join(repoPath, prFile), JSON.stringify({ ...newer, version: 2 }))
+
+      expect(store.listUnreadable(repoPath).sort()).toEqual([prFile, reviewFile].sort())
+    })
+  })
+
   describe('deleteComment', () => {
     let dcPrId: string
     let dcReviewId: string

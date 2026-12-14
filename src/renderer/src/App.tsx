@@ -89,7 +89,7 @@ function UpdateBanner({
     setInstalling(true)
     setError(null)
     setCancelled(false)
-    const result = await window.api.installUpdate(info.dmgUrl)
+    const result = await window.api.installUpdate()
     if ('error' in result) {
       unsubRef.current?.()
       setInstalling(false)

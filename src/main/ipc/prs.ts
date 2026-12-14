@@ -31,6 +31,15 @@ export function registerPrHandlers(db: Database.Database): void {
     }
   })
 
+  ipcMain.handle('prs:list-unreadable', (_e, repoPath: string) => {
+    try {
+      assertKnownRepo(db, repoPath)
+      return store.listUnreadable(repoPath)
+    } catch {
+      return []
+    }
+  })
+
   ipcMain.handle('branches:list', async (_e, repoPath: string) => {
     try {
       assertKnownRepo(db, repoPath)
