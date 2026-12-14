@@ -440,6 +440,27 @@ describe('ReviewStore', () => {
       expect(updated.comments[0].status).toBe('wont_fix')
     })
 
+    it('gives a new comment an ID that no remaining comment uses', () => {
+      const add = (body: string) =>
+        store.addComment(repoPath, prId, reviewId, {
+          file: 'src/a.ts',
+          start_line: 1,
+          end_line: 1,
+          side: 'right',
+          body,
+          context: [],
+        })
+      const before = add('one').comments.length
+      add('two')
+      const first = store.getReview(repoPath, prId, reviewId).comments[0]
+      store.deleteComment(repoPath, prId, reviewId, first.id)
+
+      const ids = add('three').comments.map((c) => c.id)
+
+      expect(new Set(ids).size).toBe(ids.length)
+      expect(ids.length).toBe(before + 1)
+    })
+
     it('markStale marks comments whose line range overlaps stale ranges', () => {
       store.addComment(repoPath, prId, reviewId, {
         file: 'src/a.ts',

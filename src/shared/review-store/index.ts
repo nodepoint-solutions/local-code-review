@@ -303,7 +303,10 @@ export class ReviewStore {
 
   addComment(repoPath: string, prId: string, reviewId: string, args: AddCommentArgs): ReviewFile {
     const review = readReview(repoPath, prId, reviewId)
-    const nextNum = review.comments.length + 1
+    // One above the highest ID in use rather than the comment count, so that an
+    // ID stays unique after an earlier comment is deleted
+    const nextNum =
+      Math.max(0, ...review.comments.map((c) => parseInt(c.id.replace('RVW-', ''), 10) || 0)) + 1
     const comment: ReviewComment = {
       id: `RVW-${String(nextNum).padStart(3, '0')}`,
       file: args.file,
