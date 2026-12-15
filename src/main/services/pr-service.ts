@@ -7,7 +7,7 @@ import { resolveSha, fetchOrigin, isMergedIntoRemote } from '../git/branches'
 import { getDiff } from '../git/diff-parser'
 import { listCommits, buildReviewCommitCounts } from '../git/commits'
 import { placeComments, showsSameDiff, type Pin } from '../git/comment-anchors'
-import type { ReviewStore, ReviewFile } from '../../shared/review-store'
+import type { ReviewStore, ReviewFile, PRFile } from '../../shared/review-store'
 import type { Commit, ParsedFile, PrDetail } from '../../shared/types'
 
 const fetchCache = new Map<string, number>()
@@ -54,6 +54,29 @@ async function bringReviewUpToDate(
   return { review: store.repinReview(repoPath, prId, review.id, pin, comments), moved: true }
 }
 
+/**
+ * The SHA of the PR's compare branch. The local branch comes first, then the
+ * remote branch, then the newest review's pinned SHA, so that a PR whose
+ * branch was deleted everywhere after a merge can still be opened.
+ */
+async function resolveCompareSha(
+  store: ReviewStore,
+  repoPath: string,
+  pr: PRFile
+): Promise<string> {
+  try {
+    return await resolveSha(repoPath, pr.compare_branch)
+  } catch (localError) {
+    try {
+      return await resolveSha(repoPath, `origin/${pr.compare_branch}`)
+    } catch {
+      const pinned = store.listReviews(repoPath, pr.id)[0]?.compare_sha
+      if (pinned === undefined) throw localError
+      return pinned
+    }
+  }
+}
+
 /** Full PR detail: fresh diff, active review, staleness, history, commit counts. */
 export async function getPrDetail(
   store: ReviewStore,
@@ -73,13 +96,7 @@ export async function getPrDetail(
   }
 
   const currentBaseSha = await resolveSha(repoPath, pr.base_branch)
-  // Try local compare branch first; fall back to remote ref if deleted post-merge
-  let currentCompareSha: string
-  try {
-    currentCompareSha = await resolveSha(repoPath, pr.compare_branch)
-  } catch {
-    currentCompareSha = await resolveSha(repoPath, `origin/${pr.compare_branch}`)
-  }
+  const currentCompareSha = await resolveCompareSha(store, repoPath, pr)
 
   // Auto-close if compare branch has been merged into the remote base
   if (pr.status === 'open') {
@@ -134,7 +151,7 @@ export async function refreshPrDetail(
 ): Promise<PrDetail> {
   const pr = store.getPR(repoPath, prId)
   const baseSha = await resolveSha(repoPath, pr.base_branch)
-  const compareSha = await resolveSha(repoPath, pr.compare_branch)
+  const compareSha = await resolveCompareSha(store, repoPath, pr)
 
   const reviews = store.listReviews(repoPath, prId)
   const inProgress = store.getInProgressReview(repoPath, prId)

@@ -2,7 +2,13 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { ReviewStore } from '../../shared/review-store'
 import { getPrDetail, refreshPrDetail, listPrCommits } from '../services/pr-service'
-import { makeGitRepo, advanceFeatureBranch, shaOf, type GitFixture } from './helpers/git-fixture'
+import {
+  makeGitRepo,
+  advanceFeatureBranch,
+  shaOf,
+  git,
+  type GitFixture,
+} from './helpers/git-fixture'
 
 const NEVER_A_DIFF_LINE = 999
 
@@ -65,7 +71,20 @@ describe('pr-service', () => {
     })
   })
 
+  function deleteFeatureBranch(): void {
+    git(repoPath, 'branch', '-q', '-D', 'feature/change')
+  }
+
   describe('getPrDetail', () => {
+    it('opens a PR whose branch is gone, using the newest review', async () => {
+      createPinnedReview()
+      deleteFeatureBranch()
+
+      const detail = await getPrDetail(store, repoPath, prId)
+
+      expect(detail.diff.map((f) => f.newPath)).toEqual(['app.js', 'extra.js'])
+    })
+
     it('returns a fresh diff and no staleness for a PR without reviews', async () => {
       const detail = await getPrDetail(store, repoPath, prId)
       expect(detail.isStale).toBe(false)
@@ -123,6 +142,15 @@ describe('pr-service', () => {
   })
 
   describe('refreshPrDetail', () => {
+    it('refreshes a PR whose branch is gone, using the newest review', async () => {
+      createPinnedReview()
+      deleteFeatureBranch()
+
+      const detail = await refreshPrDetail(store, repoPath, prId)
+
+      expect(detail.diff.map((f) => f.newPath)).toEqual(['app.js', 'extra.js'])
+    })
+
     it('reports staleness and flags comments for a submitted review', async () => {
       const reviewId = createPinnedReview()
       addComment(reviewId, NEVER_A_DIFF_LINE)
