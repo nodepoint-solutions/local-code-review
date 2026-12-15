@@ -104,7 +104,11 @@
 /* ─── Code Cell ───────────────────────────── */
 .code {
   padding: 0 8px;
-  white-space: pre;
+  /* Long lines wrap rather than widen the table, so that the code and any
+     comment box under it stay inside the file panel. `anywhere` also lets
+     a long unbroken token wrap, so it cannot set a wide minimum width. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow: hidden;
   vertical-align: top;
   width: 100%;
