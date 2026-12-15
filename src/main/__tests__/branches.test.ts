@@ -119,6 +119,13 @@ describe('isMergedIntoRemote', () => {
     expect(await isFeatureMerged()).toBe(false)
   })
 
+  it('reports merged when the same change reached base another way', async () => {
+    commitFile('app.js', 'console.log("v2")\n', 'feat: change output elsewhere')
+    commitFile('extra.js', 'module.exports = 1\n', 'feat: add extra module elsewhere')
+    publishRemoteMain()
+    expect(await isFeatureMerged()).toBe(true)
+  })
+
   it('reports not merged when the branch has no net change', async () => {
     git(repoPath, 'switch', '-qc', 'feature/undo', 'main')
     commitFile('app.js', 'console.log("tmp")\n', 'feat: try something')
