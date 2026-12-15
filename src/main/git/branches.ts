@@ -72,15 +72,38 @@ export async function fetchOrigin(repoPath: string): Promise<void> {
   }
 }
 
+/**
+ * Whether the branch at `compareSha` is merged into `origin/<baseBranch>`.
+ *
+ * Ancestry finds merge commits and fast-forwards. Squash and rebase merges
+ * put new commits on base, so a content check follows: the branch counts as
+ * merged when merging it into base would leave base's tree unchanged. Any
+ * doubt, such as a conflict or a git without `merge-tree --write-tree`,
+ * reports "not merged" rather than closing a PR that is still open.
+ */
 export async function isMergedIntoRemote(
   repoPath: string,
   compareSha: string,
   baseBranch: string
 ): Promise<boolean> {
+  const remoteBase = `origin/${baseBranch}`
   try {
-    await execGit(repoPath, ['merge-base', '--is-ancestor', compareSha, `origin/${baseBranch}`])
+    await execGit(repoPath, ['merge-base', '--is-ancestor', compareSha, remoteBase])
     return true
+  } catch {
+    // Not an ancestor: fall through to the content check.
+  }
+  try {
+    const mergeBase = (await execGit(repoPath, ['merge-base', remoteBase, compareSha])).trim()
+    // A branch whose commits cancel out would always match base's tree.
+    if ((await treeOf(repoPath, compareSha)) === (await treeOf(repoPath, mergeBase))) return false
+    const merged = await execGit(repoPath, ['merge-tree', '--write-tree', remoteBase, compareSha])
+    return merged.split('\n')[0].trim() === (await treeOf(repoPath, remoteBase))
   } catch {
     return false
   }
+}
+
+async function treeOf(repoPath: string, ref: string): Promise<string> {
+  return (await execGit(repoPath, ['rev-parse', `${ref}^{tree}`])).trim()
 }
