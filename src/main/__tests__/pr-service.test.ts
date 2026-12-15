@@ -76,6 +76,16 @@ describe('pr-service', () => {
   }
 
   describe('getPrDetail', () => {
+    it('reports the missing branch when the reviewed commit no longer exists', async () => {
+      store.createReview(repoPath, prId, {
+        base_sha: shaOf(repoPath, 'main'),
+        compare_sha: 'f'.repeat(40),
+      })
+      deleteFeatureBranch()
+
+      await expect(getPrDetail(store, repoPath, prId)).rejects.toThrow(/feature\/change/)
+    })
+
     it('opens a PR whose branch is gone, using the newest review', async () => {
       createPinnedReview()
       deleteFeatureBranch()

@@ -72,7 +72,10 @@ async function resolveCompareSha(
     } catch {
       const pinned = store.listReviews(repoPath, pr.id)[0]?.compare_sha
       if (pinned === undefined) throw localError
-      return pinned
+      // git may have pruned the commit once no branch or reflog kept it.
+      return await resolveSha(repoPath, `${pinned}^{commit}`).catch(() => {
+        throw localError
+      })
     }
   }
 }
