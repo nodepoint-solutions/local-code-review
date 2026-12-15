@@ -173,3 +173,7 @@ Once you're happy with the code, a button transfers the PR to GitHub for team re
 ---
 
 For information on building and running from source, see [docs/contributing.md](docs/contributing.md).
+
+---
+
+Built by [Nodepoint](https://nodepoint.co.uk/), a UK consultancy for platform and application development.
