@@ -94,12 +94,14 @@ function SettingsIcon(): JSX.Element {
 }
 
 export default function NavBar({ crumbs = [], right }: Props): JSX.Element {
-  const { theme, setTheme } = useStore()
+  const { theme, setTheme, update } = useStore()
   const navigate = useNavigate()
-  const isMac = window.api.platform === 'darwin'
+  // The update banner takes the title bar's place while it shows, so the nav
+  // bar keeps room for the window buttons only when no banner is above it
+  const clearWindowButtons = window.api.platform === 'darwin' && update === null
 
   return (
-    <nav className={isMac ? `${styles.nav} ${styles.navMac}` : styles.nav}>
+    <nav className={clearWindowButtons ? `${styles.nav} ${styles.navMac}` : styles.nav}>
       <div className={styles.left}>
         <button className={styles.logoBtn} onClick={() => navigate('/')}>
           <GitBranchIcon />
