@@ -111,6 +111,22 @@
   text-decoration: underline;
 }
 
+.updateRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.updateStatus {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.updateFailed {
+  color: var(--red);
+}
+
 /* Danger zone */
 
 .dangerSection {

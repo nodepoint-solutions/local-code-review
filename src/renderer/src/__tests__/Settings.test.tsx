@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Settings from '../screens/Settings'
 import { installMockApi } from './helpers/mock-api'
+import { useStore } from '../store'
 
 function renderSettings() {
   return render(
@@ -83,5 +84,65 @@ describe('Settings MCP integrations', () => {
     const row = await screen.findByRole('row', { name: /Cursor/ })
     expect(row).toHaveTextContent('Cannot read /home/me/.cursor/mcp.json')
     expect(row).not.toHaveTextContent('MCP not installed')
+  })
+})
+
+describe('Settings manual update check', () => {
+  beforeEach(() => {
+    useStore.setState({ update: null, dismissedUpdateVersion: null })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const release = {
+    version: '99.0.0',
+    url: 'https://example.com/releases',
+    dmgUrl: 'https://example.com/update.dmg',
+  }
+
+  it('says the app is up to date when no newer release exists', async () => {
+    installMockApi({ checkUpdate: vi.fn().mockResolvedValue(null) })
+    renderSettings()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }))
+
+    expect(await screen.findByText('You are on the latest version')).toBeInTheDocument()
+  })
+
+  it('names the newer version and raises the update banner, even after a dismissal', async () => {
+    useStore.setState({ dismissedUpdateVersion: '99.0.0' })
+    installMockApi({ checkUpdate: vi.fn().mockResolvedValue(release) })
+    renderSettings()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }))
+
+    expect(await screen.findByText('Version 99.0.0 is available')).toBeInTheDocument()
+    expect(useStore.getState().update).toEqual(release)
+  })
+
+  it('reports a failed check rather than claiming the app is current', async () => {
+    installMockApi({ checkUpdate: vi.fn().mockRejectedValue(new Error('timeout')) })
+    renderSettings()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }))
+
+    expect(await screen.findByText('Could not check for updates')).toBeInTheDocument()
+    expect(screen.queryByText('You are on the latest version')).not.toBeInTheDocument()
+  })
+
+  it('disables the button while a check is running', async () => {
+    let finish: (value: null) => void = () => {}
+    installMockApi({
+      checkUpdate: vi.fn().mockReturnValue(new Promise<null>((resolve) => (finish = resolve))),
+    })
+    renderSettings()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for updates' }))
+
+    expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled()
+    await act(async () => finish(null))
+    expect(screen.getByRole('button', { name: 'Check for updates' })).toBeEnabled()
   })
 })

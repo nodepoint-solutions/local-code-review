@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react'
 import NavBar from '../components/NavBar'
+import { useStore } from '../store'
 import styles from './Settings.module.css'
 import type { IntegrationStatus } from '../../../shared/types'
 import pkg from '../../../../package.json'
@@ -21,7 +22,16 @@ function FolderIcon(): JSX.Element {
   )
 }
 
+type UpdateCheck =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'current' }
+  | { state: 'available'; version: string }
+  | { state: 'failed' }
+
 export default function Settings(): JSX.Element {
+  const setUpdate = useStore((s) => s.setUpdate)
+  const [updateCheck, setUpdateCheck] = useState<UpdateCheck>({ state: 'idle' })
   const [scanDir, setScanDir] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [mcpRunning, setMcpRunning] = useState(false)
@@ -90,6 +100,23 @@ export default function Settings(): JSX.Element {
     await window.api.setSetting('terminal_app', app)
   }
 
+  // A found release goes to the store as well as the status text, so that the
+  // update banner offers Install & Relaunch even for a version dismissed earlier
+  async function handleCheckForUpdates(): Promise<void> {
+    setUpdateCheck({ state: 'checking' })
+    try {
+      const info = await window.api.checkUpdate()
+      if (info) {
+        setUpdate(info)
+        setUpdateCheck({ state: 'available', version: info.version })
+      } else {
+        setUpdateCheck({ state: 'current' })
+      }
+    } catch {
+      setUpdateCheck({ state: 'failed' })
+    }
+  }
+
   async function handleReset(): Promise<void> {
     await window.api.resetDb()
     window.location.reload()
@@ -128,6 +155,21 @@ export default function Settings(): JSX.Element {
               GitHub
             </a>
           </p>
+          <div className={styles.updateRow}>
+            <button
+              onClick={() => void handleCheckForUpdates()}
+              disabled={updateCheck.state === 'checking'}
+            >
+              {updateCheck.state === 'checking' ? 'Checking…' : 'Check for updates'}
+            </button>
+            <span role="status" className={styles.updateStatus}>
+              {updateCheck.state === 'current' && 'You are on the latest version'}
+              {updateCheck.state === 'available' && `Version ${updateCheck.version} is available`}
+              {updateCheck.state === 'failed' && (
+                <span className={styles.updateFailed}>Could not check for updates</span>
+              )}
+            </span>
+          </div>
         </section>
 
         <section style={{ marginTop: 32 }}>

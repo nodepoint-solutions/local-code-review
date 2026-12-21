@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { useStore } from './store'
+import { useStore, type UpdateInfo } from './store'
 import { UPDATE_AUTH_DECLINED } from '../../shared/types'
 import Home from './screens/Home'
 import Repo from './screens/Repo'
@@ -14,12 +14,6 @@ import './App.css'
 // Hourly keeps a long-running window current while staying far below the
 // GitHub API limit of 60 unauthenticated requests per hour
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
-
-interface UpdateInfo {
-  version: string
-  url: string
-  dmgUrl: string | null
-}
 
 const bannerStyle: React.CSSProperties = {
   display: 'flex',
@@ -167,8 +161,7 @@ function ThemeApplier(): null {
 
 export default function App(): JSX.Element {
   const [setupComplete, setSetupComplete] = useState<boolean | null>(null)
-  const [update, setUpdate] = useState<UpdateInfo | null>(null)
-  const { setRepos } = useStore()
+  const { setRepos, update, dismissUpdate } = useStore()
 
   useEffect(() => {
     window.api
@@ -188,15 +181,18 @@ export default function App(): JSX.Element {
 
   // A dismissed version stays hidden for the rest of the session, so that the
   // hourly check only interrupts again when a newer release appears
-  const dismissedVersion = useRef<string | null>(null)
-
   useEffect(() => {
     function check(): void {
       window.api
         .checkUpdate()
         .then((info) => {
-          if (info && info.version !== dismissedVersion.current) {
-            setUpdate((current) => (current?.version === info.version ? current : info))
+          const { update: current, dismissedUpdateVersion, setUpdate } = useStore.getState()
+          if (
+            info &&
+            info.version !== dismissedUpdateVersion &&
+            current?.version !== info.version
+          ) {
+            setUpdate(info)
           }
         })
         .catch(() => {})
@@ -205,11 +201,6 @@ export default function App(): JSX.Element {
     const timer = setInterval(check, UPDATE_CHECK_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [])
-
-  function dismissUpdate(): void {
-    dismissedVersion.current = update?.version ?? null
-    setUpdate(null)
-  }
 
   if (setupComplete === null) return <></>
 

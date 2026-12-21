@@ -3,6 +3,12 @@ import type { Repository, DiscoveredRepo, PrDetail } from '../../../shared/types
 
 type Theme = 'dark' | 'light'
 
+export interface UpdateInfo {
+  version: string
+  url: string
+  dmgUrl: string | null
+}
+
 interface AppState {
   theme: Theme
   setTheme: (theme: Theme) => void
@@ -27,6 +33,14 @@ interface AppState {
 
   reviewPanelOpen: boolean
   setReviewPanelOpen: (open: boolean) => void
+
+  /** The newer release the update banner offers, set by the hourly check and by the manual check in Settings */
+  update: UpdateInfo | null
+  setUpdate: (update: UpdateInfo | null) => void
+
+  /** A dismissed version stays hidden from the hourly check for the rest of the session */
+  dismissedUpdateVersion: string | null
+  dismissUpdate: () => void
 }
 
 function getInitialTheme(): Theme {
@@ -70,4 +84,11 @@ export const useStore = create<AppState>((set) => ({
 
   reviewPanelOpen: false,
   setReviewPanelOpen: (open) => set({ reviewPanelOpen: open }),
+
+  update: null,
+  setUpdate: (update) => set({ update }),
+
+  dismissedUpdateVersion: null,
+  dismissUpdate: () =>
+    set((state) => ({ dismissedUpdateVersion: state.update?.version ?? null, update: null })),
 }))

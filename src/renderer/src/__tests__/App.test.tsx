@@ -17,7 +17,7 @@ const repo: Repository = {
 
 describe('App deep links', () => {
   beforeEach(() => {
-    useStore.setState({ repos: [], selectedRepo: null })
+    useStore.setState({ repos: [], selectedRepo: null, update: null, dismissedUpdateVersion: null })
   })
 
   afterEach(() => {
@@ -47,7 +47,7 @@ describe('App deep links', () => {
 
 describe('update banner', () => {
   beforeEach(() => {
-    useStore.setState({ repos: [], selectedRepo: null })
+    useStore.setState({ repos: [], selectedRepo: null, update: null, dismissedUpdateVersion: null })
   })
 
   function mockWithUpdate(installResult: { success: boolean } | { error: string }): void {
@@ -100,7 +100,7 @@ describe('periodic update check', () => {
   })
 
   beforeEach(() => {
-    useStore.setState({ repos: [], selectedRepo: null })
+    useStore.setState({ repos: [], selectedRepo: null, update: null, dismissedUpdateVersion: null })
     vi.useFakeTimers({ shouldAdvanceTime: true })
   })
 
@@ -153,5 +153,16 @@ describe('periodic update check', () => {
 
     await waitForNextCheck()
     expect(await screen.findByText('99.1.0')).toBeInTheDocument()
+  })
+
+  it('shows the banner when a check outside the schedule finds a release', async () => {
+    const checkUpdate = vi.fn().mockResolvedValue(null)
+    mockCheckUpdate(checkUpdate)
+    render(<App />)
+    await vi.waitFor(() => expect(checkUpdate).toHaveBeenCalledTimes(1))
+
+    act(() => useStore.getState().setUpdate(release('99.2.0')))
+
+    expect(await screen.findByText('99.2.0')).toBeInTheDocument()
   })
 })
