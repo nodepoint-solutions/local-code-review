@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import NavBar from '../components/NavBar'
 import StaleBanner from '../components/StaleBanner'
+import PrChangedBanner from '../components/PrChangedBanner'
+import { usePrChanges } from '../hooks/usePrChanges'
 import FileTree from '../components/FileTree'
 import DiffView from '../components/DiffView'
 import DiffSearchBar from '../components/DiffView/DiffSearchBar'
@@ -196,6 +198,8 @@ export default function PR(): JSX.Element {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMatchIndex, setSearchMatchIndex] = useState(0)
   const [fileFilter, setFileFilter] = useState('')
+
+  const prChanges = usePrChanges(repo?.path, prDetail)
 
   const visibleFiles = useMemo(
     () => filterFilesByPath(prDetail?.diff ?? [], fileFilter),
@@ -639,12 +643,16 @@ export default function PR(): JSX.Element {
         }
       />
 
-      {isStale && (
-        <StaleBanner
-          onRefresh={handleRefresh}
-          loading={refreshing}
-          midReview={review?.status === 'in_progress'}
-        />
+      {prChanges ? (
+        <PrChangedBanner changes={prChanges} onRefresh={handleRefresh} loading={refreshing} />
+      ) : (
+        isStale && (
+          <StaleBanner
+            onRefresh={handleRefresh}
+            loading={refreshing}
+            midReview={review?.status === 'in_progress'}
+          />
+        )
       )}
 
       {/* PR header */}

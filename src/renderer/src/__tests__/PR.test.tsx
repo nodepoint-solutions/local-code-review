@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import PR from '../screens/PR'
 import { useStore } from '../store'
 import { EditorView } from '@codemirror/view'
 import { installMockApi } from './helpers/mock-api'
-import type { Commit, ParsedFile, PrDetail, Repository } from '../../../shared/types'
+import type { Commit, ParsedFile, PrChanges, PrDetail, Repository } from '../../../shared/types'
 
 const repo: Repository = {
   id: 'r1',
@@ -292,5 +292,112 @@ describe('PR that cannot be loaded', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('unknown branch main')
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+  })
+})
+
+describe('PR change hint', () => {
+  beforeEach(() => {
+    useStore.setState({ repos: [repo], selectedRepo: repo })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+  })
+
+  function changes(overrides: Partial<PrChanges>): PrChanges {
+    return { newCommits: 0, rewritten: false, baseMoved: false, ...overrides }
+  }
+
+  async function focusWindow(): Promise<void> {
+    await act(async () => {
+      fireEvent.focus(window)
+    })
+  }
+
+  async function openWithChanges(result: unknown, prDetail: PrDetail = detail) {
+    const api = installMockApi({
+      getPr: vi.fn().mockResolvedValue(prDetail),
+      getPrChanges: vi.fn().mockResolvedValue(result),
+    })
+    renderPr()
+    await screen.findByRole('heading', { name: prDetail.pr.title })
+    await focusWindow()
+    return api
+  }
+
+  it('tells the reviewer about new commits', async () => {
+    await openWithChanges(changes({ newCommits: 2 }))
+    const hint = await screen.findByRole('status')
+    expect(hint).toHaveTextContent('This PR has new changes: 2 new commits.')
+    expect(within(hint).getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
+  })
+
+  it('uses the singular for one commit', async () => {
+    await openWithChanges(changes({ newCommits: 1 }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'This PR has new changes: 1 new commit.'
+    )
+  })
+
+  it('joins several changes', async () => {
+    await openWithChanges(changes({ rewritten: true, baseMoved: true }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'This PR has new changes: the branch was rewritten and the base branch has moved.'
+    )
+  })
+
+  it('does not reload the diff by itself', async () => {
+    const api = await openWithChanges(changes({ newCommits: 2 }))
+    await screen.findByRole('status')
+    expect(api.getPr).toHaveBeenCalledTimes(1)
+    expect(api.refreshPr).not.toHaveBeenCalled()
+  })
+
+  it('refreshes on request and clears the hint', async () => {
+    const api = await openWithChanges(changes({ newCommits: 2 }))
+    api.refreshPr.mockResolvedValue({ ...detail, compareSha: 'd'.repeat(40) })
+    const hint = await screen.findByRole('status')
+    await userEvent.click(within(hint).getByRole('button', { name: 'Refresh' }))
+    expect(api.refreshPr).toHaveBeenCalledWith(repo.path, 'pr1')
+    await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+  })
+
+  it('shows nothing when the branches have not moved', async () => {
+    const api = await openWithChanges(null)
+    await vi.waitFor(() => expect(api.getPrChanges).toHaveBeenCalled())
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing when the check fails', async () => {
+    const api = await openWithChanges({ error: 'unknown revision' })
+    await vi.waitFor(() => expect(api.getPrChanges).toHaveBeenCalled())
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('shows only the change hint when the review is also stale', async () => {
+    await openWithChanges(changes({ newCommits: 2 }), { ...detail, isStale: true })
+    await screen.findByRole('status')
+    expect(screen.queryByText(/The code has changed since/)).not.toBeInTheDocument()
+  })
+
+  it('does not check a closed PR', async () => {
+    const closed = { ...detail, pr: { ...detail.pr, status: 'closed' as const } }
+    const api = await openWithChanges(changes({ newCommits: 2 }), closed)
+    expect(api.getPrChanges).not.toHaveBeenCalled()
+  })
+
+  it('checks every 10 seconds while visible, and not while hidden', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const api = installMockApi({ getPr: vi.fn().mockResolvedValue(detail) })
+    renderPr()
+    await screen.findByRole('heading', { name: detail.pr.title })
+
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(api.getPrChanges).toHaveBeenCalledTimes(1)
+
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(api.getPrChanges).toHaveBeenCalledTimes(1)
   })
 })
