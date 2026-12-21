@@ -26,6 +26,7 @@ export function installMockApi(overrides: Record<string, unknown> = {}) {
     createPr: vi.fn().mockResolvedValue({ error: 'not-mocked' }),
     getPr: vi.fn().mockResolvedValue(null),
     refreshPr: vi.fn().mockResolvedValue(null),
+    getPrChanges: vi.fn().mockResolvedValue(null),
     updatePr: vi.fn().mockResolvedValue({ error: 'not-mocked' }),
     closePr: vi.fn().mockResolvedValue({ error: 'not-mocked' }),
     reopenPr: vi.fn().mockResolvedValue({ error: 'not-mocked' }),

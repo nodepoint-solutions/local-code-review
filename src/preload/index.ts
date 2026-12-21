@@ -9,6 +9,8 @@ import type {
   ReviewFile,
   ParsedFile,
   PrDetail,
+  PrChanges,
+  PrHeads,
   CreatePrPayload,
   AddCommentPayload,
   Commit,
@@ -47,6 +49,12 @@ const api = {
     ipcRenderer.invoke('prs:get', repoPath, prId),
   refreshPr: (repoPath: string, prId: string): Promise<PrDetail | { error: string } | null> =>
     ipcRenderer.invoke('prs:refresh', repoPath, prId),
+  getPrChanges: (
+    repoPath: string,
+    prId: string,
+    loaded: PrHeads
+  ): Promise<PrChanges | null | { error: string }> =>
+    ipcRenderer.invoke('prs:changes', repoPath, prId, loaded),
   updatePr: (
     repoPath: string,
     prId: string,

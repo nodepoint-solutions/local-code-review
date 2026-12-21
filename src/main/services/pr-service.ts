@@ -3,12 +3,12 @@
 // PR read-model assembly, extracted from the IPC layer so the behaviour is
 // testable against a real git fixture and an on-disk review store. The IPC
 // handlers stay thin: guard, delegate, map errors.
-import { resolveSha, fetchOrigin, isMergedIntoRemote } from '../git/branches'
+import { resolveSha, fetchOrigin, isMergedIntoRemote, isAncestor } from '../git/branches'
 import { getDiff } from '../git/diff-parser'
-import { listCommits, buildReviewCommitCounts } from '../git/commits'
+import { listCommits, buildReviewCommitCounts, countCommitsBetween } from '../git/commits'
 import { placeComments, showsSameDiff, type Pin } from '../git/comment-anchors'
 import type { ReviewStore, ReviewFile, PRFile } from '../../shared/review-store'
-import type { Commit, ParsedFile, PrDetail } from '../../shared/types'
+import type { Commit, ParsedFile, PrChanges, PrDetail, PrHeads } from '../../shared/types'
 
 const fetchCache = new Map<string, number>()
 const FETCH_TTL_MS = 30_000
@@ -189,4 +189,32 @@ export async function refreshPrDetail(
     baseSha,
     compareSha,
   }
+}
+
+/**
+ * How the PR's branches moved since `loaded`, or null when neither moved.
+ * Reads local refs only, so that a check every few seconds stays cheap.
+ */
+export async function getPrChanges(
+  store: ReviewStore,
+  repoPath: string,
+  prId: string,
+  loaded: PrHeads
+): Promise<PrChanges | null> {
+  const pr = store.getPR(repoPath, prId)
+  const baseSha = await resolveSha(repoPath, pr.base_branch)
+  const compareSha = await resolveCompareSha(store, repoPath, pr)
+
+  let newCommits = 0
+  let rewritten = false
+  if (compareSha !== loaded.compareSha) {
+    if (await isAncestor(repoPath, loaded.compareSha, compareSha)) {
+      newCommits = await countCommitsBetween(repoPath, loaded.compareSha, compareSha)
+    } else {
+      rewritten = true
+    }
+  }
+  const baseMoved = baseSha !== loaded.baseSha
+  if (newCommits === 0 && !rewritten && !baseMoved) return null
+  return { newCommits, rewritten, baseMoved }
 }

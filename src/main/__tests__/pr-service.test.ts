@@ -1,7 +1,12 @@
 // src/main/__tests__/pr-service.test.ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { ReviewStore } from '../../shared/review-store'
-import { getPrDetail, refreshPrDetail, listPrCommits } from '../services/pr-service'
+import {
+  getPrDetail,
+  refreshPrDetail,
+  listPrCommits,
+  getPrChanges,
+} from '../services/pr-service'
 import {
   makeGitRepo,
   advanceFeatureBranch,
@@ -196,6 +201,67 @@ describe('pr-service', () => {
       expect(store.getReview(repoPath, prId, reviewId).compare_sha).toBe(
         shaOf(repoPath, 'feature/change')
       )
+    })
+  })
+
+  describe('getPrChanges', () => {
+    function loadedHeads(): { baseSha: string; compareSha: string } {
+      return { baseSha: shaOf(repoPath, 'main'), compareSha: shaOf(repoPath, 'feature/change') }
+    }
+
+    it('returns null when neither branch moved', async () => {
+      expect(await getPrChanges(store, repoPath, prId, loadedHeads())).toBeNull()
+    })
+
+    it('counts commits added to the compare branch', async () => {
+      const loaded = loadedHeads()
+      advanceFeatureBranch(repoPath)
+      expect(await getPrChanges(store, repoPath, prId, loaded)).toEqual({
+        newCommits: 1,
+        rewritten: false,
+        baseMoved: false,
+      })
+    })
+
+    it('reports a rewritten branch', async () => {
+      const loaded = loadedHeads()
+      git(repoPath, 'switch', '-q', 'feature/change')
+      git(repoPath, 'commit', '-q', '--amend', '-m', 'feat: add extra module (amended)')
+      git(repoPath, 'switch', '-q', 'main')
+      expect(await getPrChanges(store, repoPath, prId, loaded)).toEqual({
+        newCommits: 0,
+        rewritten: true,
+        baseMoved: false,
+      })
+    })
+
+    it('reports a branch reset to an earlier commit as rewritten', async () => {
+      const loaded = loadedHeads()
+      git(repoPath, 'branch', '-f', 'feature/change', 'feature/change~1')
+      expect(await getPrChanges(store, repoPath, prId, loaded)).toEqual({
+        newCommits: 0,
+        rewritten: true,
+        baseMoved: false,
+      })
+    })
+
+    it('reports a loaded SHA that no longer exists as rewritten', async () => {
+      const loaded = { ...loadedHeads(), compareSha: '0'.repeat(40) }
+      expect(await getPrChanges(store, repoPath, prId, loaded)).toEqual({
+        newCommits: 0,
+        rewritten: true,
+        baseMoved: false,
+      })
+    })
+
+    it('reports a moved base branch', async () => {
+      const loaded = loadedHeads()
+      git(repoPath, 'commit', '-q', '--allow-empty', '-m', 'chore: move main forward')
+      expect(await getPrChanges(store, repoPath, prId, loaded)).toEqual({
+        newCommits: 0,
+        rewritten: false,
+        baseMoved: true,
+      })
     })
   })
 })

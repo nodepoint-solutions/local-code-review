@@ -90,6 +90,14 @@ export interface PrHeads {
   compareSha: string
 }
 
+/** How a PR's branches moved since its diff was loaded. */
+export interface PrChanges {
+  newCommits: number
+  /** The compare branch moved to a commit that does not contain the loaded one. */
+  rewritten: boolean
+  baseMoved: boolean
+}
+
 export interface PrDetail extends PrHeads {
   pr: PRFile
   diff: ParsedFile[]

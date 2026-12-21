@@ -14,9 +14,14 @@ import {
 } from '../git/branches'
 import { getDiff } from '../git/diff-parser'
 import { getCommitDiff } from '../git/commits'
-import { getPrDetail, refreshPrDetail, listPrCommits } from '../services/pr-service'
+import {
+  getPrDetail,
+  refreshPrDetail,
+  listPrCommits,
+  getPrChanges,
+} from '../services/pr-service'
 import { listPrsWithState } from '../../shared/pr-state'
-import type { CreatePrPayload, PrDetail } from '../../shared/types'
+import type { CreatePrPayload, PrChanges, PrDetail, PrHeads } from '../../shared/types'
 import { assertKnownRepo } from './_guard'
 
 const store = new ReviewStore()
@@ -85,6 +90,23 @@ export function registerPrHandlers(db: Database.Database): void {
       try {
         assertKnownRepo(db, repoPath)
         return await refreshPrDetail(store, repoPath, prId)
+      } catch (err) {
+        return { error: (err as Error).message }
+      }
+    }
+  )
+
+  ipcMain.handle(
+    'prs:changes',
+    async (
+      _e,
+      repoPath: string,
+      prId: string,
+      loaded: PrHeads
+    ): Promise<PrChanges | null | { error: string }> => {
+      try {
+        assertKnownRepo(db, repoPath)
+        return await getPrChanges(store, repoPath, prId, loaded)
       } catch (err) {
         return { error: (err as Error).message }
       }

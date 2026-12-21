@@ -13,6 +13,23 @@ export async function resolveSha(repoPath: string, ref: string): Promise<string>
   return output.trim()
 }
 
+/**
+ * Whether `ancestor` is reachable from `descendant`. A SHA that git no longer
+ * knows, such as one pruned after a rebase, counts as not an ancestor.
+ */
+export async function isAncestor(
+  repoPath: string,
+  ancestor: string,
+  descendant: string
+): Promise<boolean> {
+  try {
+    await execGit(repoPath, ['merge-base', '--is-ancestor', ancestor, descendant])
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function isGitRepo(dirPath: string): Promise<boolean> {
   try {
     await execGit(dirPath, ['rev-parse', '--git-dir'])
