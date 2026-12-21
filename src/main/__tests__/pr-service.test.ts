@@ -158,6 +158,13 @@ describe('pr-service', () => {
   })
 
   describe('refreshPrDetail', () => {
+    it('closes a PR whose branch was merged into the remote base', async () => {
+      git(repoPath, 'update-ref', 'refs/remotes/origin/main', 'feature/change')
+      const detail = await refreshPrDetail(store, repoPath, prId)
+      expect(detail.pr.status).toBe('closed')
+      expect(detail.pr.merged_at).not.toBeNull()
+    })
+
     it('records the SHAs the diff was built from', async () => {
       advanceFeatureBranch(repoPath)
       const detail = await refreshPrDetail(store, repoPath, prId)
@@ -247,6 +254,16 @@ describe('pr-service', () => {
         rewritten: true,
         baseMoved: false,
       })
+    })
+
+    it('fails rather than compare a pinned review SHA once the branch is gone', async () => {
+      store.createReview(repoPath, prId, {
+        base_sha: shaOf(repoPath, 'main'),
+        compare_sha: shaOf(repoPath, 'feature/change~1'),
+      })
+      const loaded = loadedHeads()
+      deleteFeatureBranch()
+      await expect(getPrChanges(store, repoPath, prId, loaded)).rejects.toThrow()
     })
 
     it('reports a moved base branch', async () => {
