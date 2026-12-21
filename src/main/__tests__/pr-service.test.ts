@@ -1,12 +1,7 @@
 // src/main/__tests__/pr-service.test.ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { ReviewStore } from '../../shared/review-store'
-import {
-  getPrDetail,
-  refreshPrDetail,
-  listPrCommits,
-  getPrChanges,
-} from '../services/pr-service'
+import { getPrDetail, refreshPrDetail, listPrCommits, getPrChanges } from '../services/pr-service'
 import {
   makeGitRepo,
   advanceFeatureBranch,
