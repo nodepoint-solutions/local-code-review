@@ -33,7 +33,7 @@ export function usePrChanges(
       try {
         const result = await window.api.getPrChanges(path, id, loaded)
         if (cancelled || (result !== null && 'error' in result)) return
-        setChanges(result)
+        setChanges((previous) => (sameChanges(previous, result) ? previous : result))
       } finally {
         checking = false
       }
@@ -49,4 +49,10 @@ export function usePrChanges(
   }, [repoPath, prId, open, baseSha, compareSha])
 
   return changes
+}
+
+/** Equal results keep the previous object, so that a repeat check does not re-render the screen. */
+function sameChanges(a: PrChanges | null, b: PrChanges | null): boolean {
+  if (a === null || b === null) return a === b
+  return a.newCommits === b.newCommits && a.rewritten === b.rewritten && a.baseMoved === b.baseMoved
 }
