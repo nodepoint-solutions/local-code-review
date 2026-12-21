@@ -36,6 +36,8 @@ const detail: PrDetail = {
   reviews: [],
   reviewCommitCounts: {},
   isStale: false,
+  baseSha: 'b'.repeat(40),
+  compareSha: 'c'.repeat(40),
 }
 
 function makeCommit(subject: string): Commit {

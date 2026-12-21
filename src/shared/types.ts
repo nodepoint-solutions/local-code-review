@@ -84,7 +84,13 @@ export interface AddCommentPayload {
 import type { PRFile, ReviewFile } from './review-store'
 import type { WorkflowPhase } from './pr-workflow'
 
-export interface PrDetail {
+/** The branch heads a PR diff was built from. */
+export interface PrHeads {
+  baseSha: string
+  compareSha: string
+}
+
+export interface PrDetail extends PrHeads {
   pr: PRFile
   diff: ParsedFile[]
   review: ReviewFile | null

@@ -118,6 +118,8 @@ export function registerReviewHandlers(db: Database.Database): void {
             reviews: allReviewsA,
             reviewCommitCounts: countsA,
             isStale: false,
+            baseSha,
+            compareSha,
           }
         }
 
@@ -126,7 +128,16 @@ export function registerReviewHandlers(db: Database.Database): void {
           compare_sha: compareSha,
         })
         const allReviewsB = store.listReviews(repoPath, prId).slice().reverse()
-        return { pr, diff, review, reviews: allReviewsB, reviewCommitCounts: {}, isStale: false }
+        return {
+          pr,
+          diff,
+          review,
+          reviews: allReviewsB,
+          reviewCommitCounts: {},
+          isStale: false,
+          baseSha,
+          compareSha,
+        }
       } catch (err) {
         return { error: (err as Error).message }
       }

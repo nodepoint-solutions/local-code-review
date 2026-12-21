@@ -246,6 +246,8 @@ describe('ReviewPanel post-submit fix dialog', () => {
         reviews: [],
         reviewCommitCounts: {},
         isStale: false,
+        baseSha: 'b'.repeat(40),
+        compareSha: 'c'.repeat(40),
       }),
     })
     render(
@@ -276,6 +278,8 @@ describe('ReviewPanel post-submit fix dialog', () => {
         reviews: [],
         reviewCommitCounts: {},
         isStale: false,
+        baseSha: 'b'.repeat(40),
+        compareSha: 'c'.repeat(40),
       }),
     })
     render(

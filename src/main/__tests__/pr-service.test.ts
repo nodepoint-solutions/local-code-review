@@ -76,6 +76,12 @@ describe('pr-service', () => {
   }
 
   describe('getPrDetail', () => {
+    it('records the SHAs the diff was built from', async () => {
+      const detail = await getPrDetail(store, repoPath, prId)
+      expect(detail.baseSha).toBe(shaOf(repoPath, 'main'))
+      expect(detail.compareSha).toBe(shaOf(repoPath, 'feature/change'))
+    })
+
     it('reports the missing branch when the reviewed commit no longer exists', async () => {
       store.createReview(repoPath, prId, {
         base_sha: shaOf(repoPath, 'main'),
@@ -152,6 +158,13 @@ describe('pr-service', () => {
   })
 
   describe('refreshPrDetail', () => {
+    it('records the SHAs the diff was built from', async () => {
+      advanceFeatureBranch(repoPath)
+      const detail = await refreshPrDetail(store, repoPath, prId)
+      expect(detail.baseSha).toBe(shaOf(repoPath, 'main'))
+      expect(detail.compareSha).toBe(shaOf(repoPath, 'feature/change'))
+    })
+
     it('refreshes a PR whose branch is gone, using the newest review', async () => {
       createPinnedReview()
       deleteFeatureBranch()

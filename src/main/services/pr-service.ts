@@ -143,7 +143,16 @@ export async function getPrDetail(
 
   const allReviews = store.listReviews(repoPath, prId).slice().reverse()
   const reviewCommitCounts = await buildReviewCommitCounts(repoPath, allReviews, currentCompareSha)
-  return { pr, diff, review: activeReview, reviews: allReviews, reviewCommitCounts, isStale }
+  return {
+    pr,
+    diff,
+    review: activeReview,
+    reviews: allReviews,
+    reviewCommitCounts,
+    isStale,
+    baseSha: currentBaseSha,
+    compareSha: currentCompareSha,
+  }
 }
 
 /** Refresh: re-diff, place the comments again, and report staleness for the active review. */
@@ -177,5 +186,7 @@ export async function refreshPrDetail(
     reviews: allReviews,
     reviewCommitCounts: counts,
     isStale,
+    baseSha,
+    compareSha,
   }
 }
