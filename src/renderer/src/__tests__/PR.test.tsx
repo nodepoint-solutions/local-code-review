@@ -363,6 +363,19 @@ describe('PR change hint', () => {
     await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
   })
 
+  it('keeps the reviewer on the tab they were on after a refresh', async () => {
+    const api = await openWithChanges(changes({ newCommits: 2 }))
+    api.refreshPr.mockResolvedValue({ ...detail, compareSha: 'd'.repeat(40) })
+    await userEvent.click(screen.getByRole('button', { name: /Files changed/ }))
+    expect(screen.getByRole('searchbox', { name: 'Filter changed files' })).toBeInTheDocument()
+
+    const hint = await screen.findByRole('status')
+    await userEvent.click(within(hint).getByRole('button', { name: 'Refresh' }))
+    await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+
+    expect(screen.getByRole('searchbox', { name: 'Filter changed files' })).toBeInTheDocument()
+  })
+
   it('shows nothing when the branches have not moved', async () => {
     const api = await openWithChanges(null)
     await vi.waitFor(() => expect(api.getPrChanges).toHaveBeenCalled())
